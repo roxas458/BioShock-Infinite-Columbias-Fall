@@ -5,7 +5,7 @@ mkdir -p build
 touch build/.gdignore
 godot --headless --export-release "Windows Desktop" build/ColumbiasFall.exe
 godot --headless --script res://tests/licenses.gd
-cp LICENSE README.md THIRD_PARTY.md build/
+cp LICENSE README.md THIRD_PARTY.md ROADMAP.md CHANGELOG.md build/
 mkdir -p build/assets/fonts
 cp assets/fonts/*-OFL.txt build/assets/fonts/
 test -s build/ColumbiasFall.exe
