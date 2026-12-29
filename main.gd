@@ -36,7 +36,15 @@ func _ready() -> void:
 	link.updated.connect(update_session)
 	link.problem.connect(on_problem)
 	link.sound.connect(cue)
-	if DisplayServer.get_name()==NO_DISPLAY: return
+	if DisplayServer.get_name()==NO_DISPLAY:
+		if "--patrol-smoke" in OS.get_cmdline_user_args():
+			link.enter("solo","",0,1)
+			link.command("ready")
+			for i in 12: net.tick(1./60.)
+			var started:=net.phase==Patrol.Phase.FIGHT and net.foes.size()==1
+			print("Packaged patrol started ",started)
+			get_tree().quit(0 if started else 1)
+		return
 	menu=Playbill.new()
 	hud=HUD.new()
 	cam=Camera3D.new()
