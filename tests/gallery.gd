@@ -85,6 +85,7 @@ func _ready() -> void:
 	game.net.tick(.017)
 	for i in 435: game.net.tick(1./60.)
 	game.hud.found=false
+	game.hud.recording=0.
 	game.hud.note_time=0.
 	var nearest:=INF
 	for foe in game.net.foes.values():

@@ -106,15 +106,22 @@ func _process(dt:float) -> void:
 	tower_clock.rotation.z=-time*.095
 	for i in trams.size():
 		var phase:=fposmod(time*.053+i*.333,1.)
-		trams[i].position=Vector3(-3.2,11.3,-32.+phase*68.)
+		trams[i].position=Vector3(-3.2,11.3,-36.+phase*68.)
 	vigil.light_energy=1.38+.046*sin(time*11.)+.056*sin(time*5.7)
 
 func airship(g:Node3D) -> void:
-	D.ball(g,Vector3.ZERO,Vector3(20,5.25,5.25),"envelope")
+	D.ball(g,Vector3.ZERO,Vector3(20,5.25,5.25),"e3bc7d")
+	for j in 12:
+		var a:=j*TAU/12
+		for i in range(1,11):
+			var t:=i*PI/12.
+			var u:=(i+1)*PI/12.
+			var dir:=Vector3(0,sin(a),cos(a))*2.655
+			D.rod(g,Vector3.RIGHT*10.*cos(t)+dir*sin(t),Vector3.RIGHT*10.*cos(u)+dir*sin(u),.026,"trim")
 	for k in range(1,12):
 		var x:=cos(k*PI/12)*10.
 		var r:=sin(k*PI/12)*2.65
-		D.disc(g,Vector3(x,0,0),r,.102,"trim" if k%3 else OCEAN,SIDE)
+		D.disc(g,Vector3(x,0,0),r,.156,"trim" if k%3 else OCEAN,SIDE)
 	for k in 6:
 		var a:=k*PI/3
 		var fin:=D.pivot(g)
@@ -174,7 +181,7 @@ func ground() -> void:
 			D.box(stage,Vector3(x*s,-.022,1),Vector3(.12,.052,44),"trim" if x<6 else SAND)
 		for z in range(-22,26,2):
 			D.box(stage,Vector3(s*9.24,.034,z),Vector3(.52,.11,1.95),SAND)
-		for z in [-21.,-12.,-1.,9.,13.]:
+		for z in [-17.,-12.,-1.,9.,13.]:
 			lamp(Vector3(s*9.42,0,z))
 		for pair in [[Vector3(s*22,0,-23),Vector3(s*22,0,14)],[Vector3(s*6.,0,-23),Vector3(s*22,0,-23)],[Vector3(s*5.86,0,-23),Vector3(s*5.86,0,-33)],[Vector3(s*9.,0,14),Vector3(s*22.,0,14)]]:
 			fence(pair[0],pair[1])
@@ -331,9 +338,9 @@ func window(root:Node3D,x:float,y:float,ink:String,flowers:bool) -> void:
 	D.box(g,Vector3(0,1.79,-.08),Vector3(.24,.34,.28),MILK)
 	if flowers and x> -21:
 		D.box(g,Vector3(0,-.88,-.28),Vector3(1.69,.29,.45),ink)
-		D.ball(g,Vector3(0,-.71,-.34),Vector3(1.88,.41,.58),"577036")
+		D.box(g,Vector3(0,-.76,-.34),Vector3(1.61,.14,.42),"3f5123")
 		for i in 6:
-			D.ball(g,Vector3(.3*i-.76,rng.randf_range(-.74,-.56),-.54),Vector3(.24,.22,.21),[RED,MILK,"e99229"][i%3])
+			flowers(g,Vector3(.3*i-.76,rng.randf_range(-.797,-.629),-.509),.93,i*1.78)
 
 func railway() -> void:
 	for i in 48:
@@ -410,12 +417,21 @@ func furniture() -> void:
 	for s in [-1,1]:
 		for z in [-15,6]:
 			var planter:=D.pivot(stage,Vector3(s*7.9,0,z))
-			D.box(planter,Vector3(0,.57,0),Vector3(3.1,1.14,2.1),SAND)
+			D.box(planter,Vector3(0,.57,0),Vector3(3.1,1.14,2.1),"stone")
 			for y in [.14,1.07]: D.box(planter,Vector3(0,y,0),Vector3(3.3,.17,2.29),MILK)
 			for i in 17:
 				var p:=Vector3(rng.randf_range(-1.22,1.22),rng.randf_range(1.2,1.4),rng.randf_range(-.75,.75))
 				D.ball(planter,p,Vector3(.85,.51,.73),"556831" if i%2 else "818e3b")
-				D.ball(planter,p+Vector3.UP*.25,Vector3.ONE*.26,[MILK,RED,"da6a44"][i%3])
+				flowers(planter,p+Vector3.UP*.161,1.51,i*2.85)
+			for i in 8:
+				for side in [-1,1]:
+					flowers(planter,Vector3((i-3.5)*.359,1.169,side*.88),1.25,side*i*2.06)
+			for side in [-1,1]:
+				for i in [-1,0,1]: flowers(planter,Vector3(side*1.426,1.183,.544*i),1.22,i*2.76)
+			for y in [.25,.966]:
+				D.box(planter,Vector3(0,y,0),Vector3(3.19,.041,2.182),"trim")
+			for i in 11:
+				D.box(planter,Vector3((i-5)*.255,.6,0),Vector3(.117,.681,2.14),"stone")
 	for p in [District.SHOP,District.MED]:
 		var unit:=D.pivot(stage,p)
 		var shop:bool=p==District.SHOP
@@ -490,6 +506,7 @@ func cabinet(c:Node3D) -> void:
 
 func add_detail() -> void:
 	for s in [-1,1]:
+		ticket_house(s)
 		for z in [-15,6]: tree(Vector3(8.13*s,1.15,z))
 		for z in [-29,-25]:
 			var boxes:=D.pivot(stage,Vector3(4.5*s,0,z),.12*s)
@@ -504,7 +521,7 @@ func add_detail() -> void:
 				var p:=PI*j/10.
 				var q:=PI*(j+1)/10.
 				D.rod(stage,a+Vector3((1.-cos(p))*1.28*s,.76*sin(p),0),a+Vector3((1.-cos(q))*1.28*s,.76*sin(q),0),.059,COPPER)
-		for z in [-19.,1.]:
+		for z in District.BENCH_Z:
 			var base:=D.pivot(stage,Vector3(s*10.48,0,z),-s*PI/2)
 			for x in [-1,1]:
 				D.box(base,Vector3(x*.92,.29,0),Vector3(.14,.57,.45),SLATE)
@@ -664,3 +681,78 @@ func candle(room:Node3D,at:Vector3) -> void:
 	spark.position=at+Vector3(0,0,.037)
 	spark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room.add_child(spark)
+
+# The paired ticket houses mark the boundary between the street and the pier.
+func ticket_house(side:int) -> void:
+	var g:=D.pivot(stage,Vector3(side*8.92,0,-20.71),-.19*side)
+	var plaster:="b6603d" if side==1 else "bd6940"
+	D.box(g,Vector3(0,1.91,0),Vector3(2.42,3.8,2.42),plaster)
+	for band in [[.17,.31,2.72,"stone"],[.413,.119,2.57,MILK],[2.65,.18,2.64,SAND],[2.794,.09,2.71,"trim"],[3.77,.23,2.71,MILK],[3.966,.16,2.88,"trim"],[4.101,.15,2.97,MILK]]:
+		D.box(g,Vector3(0,band[0],0),Vector3(band[2],band[1],band[2]),band[3])
+	for i in 4:
+		var face:=D.pivot(g,Vector3.ZERO,i*PI*.5)
+		var col:=D.pivot(face,Vector3(1.11,0,1.11))
+		D.disc(col,Vector3(0,1.45,0),.148,2.2,SAND)
+		for y in [.47,.599,2.42,2.54]: D.disc(col,Vector3(0,y,0),.205,.122,MILK)
+		D.disc(face,Vector3(0,1.64,1.22),.64,.15,MILK,AX)
+		D.disc(face,Vector3(0,1.64,1.31),.533,.062,"trim",AX)
+		D.disc(face,Vector3(0,1.64,1.35),.47,.051,SLATE,AX)
+		D.disc(face,Vector3(0,1.64,1.395),.18,.042,"brass",AX)
+		for j in 8:
+			var a:=j*TAU/8.
+			D.rod(face,Vector3(0,1.64,1.4),Vector3(cos(a)*.5,1.64+sin(a)*.5,1.4),.026,SAND)
+		D.box(face,Vector3(0,3.26,1.256),Vector3(1.99,.65,.16),MILK)
+		D.box(face,Vector3(0,3.26,1.351),Vector3(1.84,.5,.04),OCEAN)
+		if i!=2: D.sign_text(face,Vector3(0,3.26,1.38),"DEPARTURES" if side==1 else "ARRIVALS",.25,"ivory")
+		for j in 8: D.box(face,Vector3((j-3.5)*.303,3.614,1.27),Vector3(.126,.169,.175),SAND)
+	for j in 15:
+		var d:=2.881-.178*j
+		D.box(g,Vector3(0,4.23+j*.15,0),Vector3(d,.169,d),SLATE if j%3!=0 else OCEAN)
+	for i in [-1,1]:
+		for j in [-1,1]: D.rod(g,Vector3(i*1.48,4.18,j*1.48),Vector3(0,6.66,0),.055,"brass")
+	D.disc(g,Vector3(0,6.69,0),.087,.86,"trim")
+	D.ball(g,Vector3(0,7.07,0),Vector3.ONE*.301,"brass")
+
+# One shared flower mesh with per-vertex shading, repeated at the windows
+# and across the raised beds. Leaves and petals take two triangles each.
+var sprig:ArrayMesh
+func flowers(at:Node3D,p:Vector3,size:float,heading:float) -> void:
+	if not sprig:
+		var gen:=RandomNumberGenerator.new()
+		gen.seed=163
+		var b:=SurfaceTool.new()
+		b.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.roughness=.91
+		b.set_material(mat)
+		for k in 59:
+			var radial:=Vector3.FORWARD.rotated(Vector3.UP,gen.randf_range(0,TAU))
+			var origin:=radial*gen.randf_range(.046,.289)+Vector3.UP*gen.randf_range(.001,.131)
+			var n:=(radial+Vector3.UP*gen.randf_range(.32,1.)).normalized()
+			if k<52:
+				var u:=radial.cross(Vector3.UP)*gen.randf_range(.027,.051)
+				var v:=radial*.092+Vector3.UP*gen.randf_range(-.079,.115)
+				b.set_color(Color("143225").lerp(Color("879e39"),origin.y*5.+gen.randf_range(0.,.32)))
+				b.set_normal(n)
+				for pt in [origin-u,origin+v,origin+u,origin-u,origin+u,origin-v]: b.add_vertex(pt)
+			else:
+				var center:=origin+Vector3.UP*.096
+				var hue:=Color(["ed5927","cf2720","ffe7c0","f6ac21"][k%4])
+				for j in 5:
+					var v:=n.cross(Vector3.UP).normalized().rotated(n,j*TAU/5.)*.064
+					var u:=n.cross(v)*.36
+					var tip:=center+v+n*.024
+					b.set_normal((n+v*5.).normalized())
+					b.set_color(hue.darkened(.22))
+					b.add_vertex(center)
+					b.set_color(hue)
+					for pt in [tip+u,tip-u,tip-u,tip+u,tip+v*.28]: b.add_vertex(pt)
+		sprig=b.commit()
+	var cluster:=MeshInstance3D.new()
+	cluster.mesh=sprig
+	cluster.position=p
+	cluster.scale=Vector3.ONE*size
+	cluster.rotation.y=heading
+	at.add_child(cluster)

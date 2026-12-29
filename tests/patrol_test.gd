@@ -83,6 +83,7 @@ func _init() -> void:
 		solo.tick(.02)
 		check(solo.players[1].life==i,"reserve life")
 	check(solo.phase==Patrol.Phase.LOST,"defeat")
+	check_routes()
 	run_shift()
 	print("PATROL CHECKS ",checks," FAILED ",failures)
 	quit(1 if failures else 0)
@@ -129,3 +130,23 @@ func run_shift() -> void:
 		for e in sim.foes.values(): print("Remaining ",e.pos)
 	check(sim.phase==Patrol.Phase.WON and sim.wave==3 and p.kills==24,"full three-wave patrol with normal inputs")
 
+
+func check_routes() -> void:
+	var sim:=Patrol.new()
+	sim.enlist(1,0,1)
+	var p:Dictionary=sim.players[1]
+	var targets:=[District.SPAWN,District.EXIT,Vector3(-17,0,3),Vector3(17,0,-4),Vector3(4,0,3)]
+	for spot in District.ENTRY:
+		check(not sim.town.blocked(spot),"free entry %s"%spot)
+		if sim.town.blocked(spot): continue
+		for target in targets:
+			p.pos=target
+			sim.spawn(0,spot)
+			var enemy:Dictionary=sim.foes[sim.serial]
+			for frame in 60*24:
+				sim.time+=1./60.
+				sim.enemy_turn(sim.serial,enemy,1./60.)
+				if enemy.attack>0.: break
+			check(enemy.attack>0.,"melee route %s to %s stopped at %s"%[spot,target,enemy.pos])
+			sim.foes.clear()
+			sim.paths.clear()

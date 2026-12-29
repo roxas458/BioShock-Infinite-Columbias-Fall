@@ -135,11 +135,12 @@ func walk(p:Dictionary,dt:float) -> void:
 	var pace:=2.2 if p.flags&DUCK or p.flags&ADS else (7.5 if p.flags&RUN else 4.65)
 	var v:=Vector3(p.move.x,0,p.move.y).rotated(Vector3.UP,p.yaw)*pace
 	p.speed=v.length()
-	if p.flags&JUMP and p.pos.y<=.01: p.vy=5.8
+	if p.flags&JUMP and p.vy==0. and p.pos.y<=town.landing_height(p.pos)+.01: p.vy=5.8
 	p.vy-=16.5*dt
 	p.pos=town.move(p.pos,v*dt)
-	p.pos.y=maxf(0.,p.pos.y+p.vy*dt)
-	if p.pos.y==0.: p.vy=0.
+	var floor_y:=town.landing_height(p.pos) if p.pos.y>0. and p.vy<0. else 0.
+	p.pos.y=maxf(floor_y,p.pos.y+p.vy*dt)
+	if p.pos.y==floor_y: p.vy=0.
 
 func damage(id:int,amount:int) -> void:
 	if not players.has(id): return
@@ -153,7 +154,7 @@ func damage(id:int,amount:int) -> void:
 	if p.hp==0:
 		p.down=16.
 		p.search=-1
-		p.pos.y=0.
+		p.pos.y=town.landing_height(p.pos)
 		p.line=-1.
 		p.reload=0.
 		p.speed=0.
@@ -268,7 +269,7 @@ func focus(id:int) -> Array:
 	for i in District.STORES.size():
 		if looted&(1<<i): continue
 		var d:float=p.pos.distance_to(District.STORES[i])
-		if d<minf(reach,2.4) and town.clear(here,District.STORES[i]+Vector3.UP*1.35):
+		if d<minf(reach,2.4) and town.clear(here,District.STORES[i]+Vector3.UP*2.18):
 			reach=d
 			best=["cache",i]
 	return best
@@ -365,14 +366,14 @@ func enemy_turn(k:int,e:Dictionary,dt:float) -> void:
 	var path:Dictionary=paths[k]
 	var goal:Vector3=p.pos
 	goal.y=0.
-	if not clear or not town.clear(e.pos+Vector3.UP*.41,goal+Vector3.UP*.41) or path.get("stuck",false):
+	if not town.walkable_segment(e.pos,goal) or path.get("stuck",false):
 		if path.due<=time:
 			path.due=time+.47
 			path.points=town.path_to(e.pos,goal)
 		while path.points.size():
 			var pt:Vector2=path.points[0]
 			goal=Vector3(pt.x,0,pt.y)
-			if e.pos.distance_to(goal)>.24: break
+			if e.pos.distance_to(goal)>.065: break
 			path.points.remove_at(0)
 	var v:Vector3=e.pos.direction_to(goal)
 	for other in foes:

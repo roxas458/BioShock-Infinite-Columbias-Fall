@@ -151,6 +151,7 @@ func build(index: int, enemy: bool, bystander:=false, serial:=0) -> void:
 		D.ball(eye,Vector3(-s*.0006,.0005,-.007),Vector3(.0127,.0107,.0038),"433424" if shape%2 else "344444")
 		D.ball(eye,Vector3(-s*.0006,.0005,-.0089),Vector3(.006,.006,.0018),"151211")
 		D.ball(eye,Vector3(.0019,.0028,-.0095),Vector3.ONE*.00165,"ivory")
+		D.batch(eye)
 	if formal:
 		for s in [-1,1]:
 			D.ball(neck,Vector3(.087*s,.033,-.026),Vector3(.011,.013,.012),"gold")
@@ -192,6 +193,14 @@ func build(index: int, enemy: bool, bystander:=false, serial:=0) -> void:
 	if not enemy and not civilian: field.uniform(neck,chest,belt,index)
 	D.batch(chest)
 	D.batch(belt)
+	D.batch(neck)
+	# Body silhouette supplies shadows. Small moving fittings are detail only.
+	for pivot in [neck,chest,belt]:
+		for part in pivot.find_children("*","GeometryInstance3D",true,false):
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for eye in eyes:
+		for part in eye.get_children():
+			if part is GeometryInstance3D: part.visibility_range_end=9.
 	chest.add_child(coils)
 	grip = attach(15)
 	breath = identity*.9+serial*.17
