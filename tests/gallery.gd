@@ -17,7 +17,13 @@ func _ready() -> void:
 	Prefs.ru=true
 	game.menu.rebuild()
 	if "--hud" not in OS.get_cmdline_user_args(): await frame("Menu-RU")
-	game.menu.activate("solo")
+	game.menu.activate(game.menu.rows[game.menu.selected][0])
+	assert(game.menu.page=="game")
+	if "--hud" not in OS.get_cmdline_user_args(): await frame("Game-RU")
+	if "--menu" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
+	game.menu.activate(game.menu.rows[game.menu.selected][0])
 	game.manual_camera=true
 	game.link.paused=true
 	var p:Dictionary=game.net.players[1]

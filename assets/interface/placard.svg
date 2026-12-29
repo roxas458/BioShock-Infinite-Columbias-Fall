@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1520" viewBox="0 0 520 760">
+  <defs>
+    <linearGradient id="frame" x2=".95" y2=".38">
+      <stop stop-color="#71432b"/><stop offset=".18" stop-color="#ad6b3b"/><stop offset=".74" stop-color="#dfae63"/><stop offset="1" stop-color="#a5673e"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" x2="1" y2="0">
+      <stop stop-color="#5a301f"/><stop offset=".5" stop-color="#8f552e"/><stop offset="1" stop-color="#784326"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".985" cy=".058" r="1">
+      <stop stop-color="#fffad1" stop-opacity=".85"/><stop offset=".37" stop-color="#ffdc8d" stop-opacity=".27"/><stop offset="1" stop-color="#ffc783" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="brass">
+      <stop stop-color="#ecbd6c"/><stop offset=".4" stop-color="#a97045"/><stop offset="1" stop-color="#61321b"/>
+    </radialGradient>
+    <g id="corner" fill="none" stroke="#6b3821" stroke-width="1.7" stroke-linecap="round">
+      <path d="M22 68V24H74M23 66Q27 30 67 24M26 27Q44 28 40 39Q27 44 26 27Z" fill="#794025"/>
+      <path d="M25 92C48 100 19 75 29 55C37 39 48 52 54 37C62 20 85 28 90 23C105 11 118 18 123 26H198"/>
+      <path d="M24 99Q42 104 43 118V171H45V122Q46 110 30 97M90 27Q105 18 117 29H196M45 118C45 96 76 88 67 69Q61 57 54 67Q50 78 59 78Q65 78 61 71"/>
+      <path d="M49 105C63 94 79 74 75 65Q74 55 65 54Q75 29 94 28Q76 26 70 37M65 54Q78 47 89 58C98 67 107 57 107 53M79 60C87 78 105 68 111 59Q119 51 142 52H193"/>
+      <path d="M75 41C83 34 87 36 96 41L91 47L98 50L87 50M103 60C116 43 131 54 144 47L140 52M110 60C116 51 129 51 132 58M36 58Q27 73 38 84L45 80L46 90M44 120Q52 106 54 112Q50 115 45 132"/>
+      <path d="M33 30L33 43M38 31L38 39M43 32L43 36M48 30L48 34M30 33L44 33M30 38L39 38M30 43L36 43" stroke-width=".92"/>
+      <path d="M60 50L63 57L71 58L65 63L67 71L60 66L53 71L55 63L49 58L57 57Z" fill="#6a3824" stroke="none" transform="translate(-6,1)"/>
+      <path d="M56 77C45 74 41 98 32 91Q45 101 56 77M131 52Q124 56 121 63Q137 58 131 52M143 52Q159 45 160 52Q149 56 143 52" fill="#804a29" stroke="none"/>
+      <g fill="#65311d" stroke="none"><circle cx="45" cy="142" r="2"/><circle cx="161" cy="52" r="2.2"/><circle cx="171" cy="52" r="1.2"/><circle cx="52" cy="113" r="1.4"/><circle cx="36" cy="56" r="1.5"/></g>
+      <circle cx="19" cy="21" r="3" fill="url(#brass)"/>
+    </g>
+  </defs>
+  <rect x="4" y="4" width="512" height="752" stroke="url(#frame)" stroke-width="8" fill="none"/>
+  <rect x="8" y="9" width="503" height="742" stroke="#ffd889" stroke-width="1.5" fill="none"/>
+  <rect x="14" y="16" width="492" height="728" stroke="url(#ink)" stroke-width="2.1" rx="1" fill="none"/>
+  <rect x="19" y="21" width="482" height="718" stroke="#92582f" stroke-width=".78" fill="none"/>
+  <g opacity=".84">
+    <use href="#corner"/><use href="#corner" transform="translate(520 0) scale(-1 1)"/>
+    <use href="#corner" transform="translate(520 760) scale(-1 -1)"/>
+    <use href="#corner" transform="translate(0 760) scale(1 -1)"/>
+  </g>
+  <rect width="520" height="760" fill="url(#light)"/>
+</svg>

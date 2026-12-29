@@ -38,6 +38,7 @@ jobs:
         run: |
           godot --headless --editor --import
           godot --headless --script res://tests/patrol_test.gd
+          godot --headless --path . tests/interface.tscn
           bash tests/network.sh
       - name: Export Windows x64 with license notices
         run: bash tests/package.sh

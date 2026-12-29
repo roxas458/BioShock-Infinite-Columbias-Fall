@@ -9,6 +9,13 @@ var notice:=""
 var note_time:=0.
 var location_time:=0.
 var place:=""
+const PLACES_RU={
+	"Fairhaven Police Station":"Участок Фэйрхейвена",
+	"North Terminal":"Северная пристань",
+	"Franklin Avenue":"Франклин-авеню",
+	"Bellevue Hotel":"Гостиница «Бельвю»",
+	"Liberty Square":"Площадь Свободы"
+}
 var recording:=0.
 var found:=false
 var last_kills:=0
@@ -116,7 +123,7 @@ func _draw() -> void:
 		elif p.salts<25 and note_time<=0.: hint(l("Low on salts. Search for supplies.","Соли на исходе. Поищите припасы."),711)
 		if note_time>0.: hint(notice,692)
 		if location_time>0. and state.time>6. and state.rescue!=Patrol.Rescue.ROUTING:
-			label(place.to_upper(),Vector2(800,79),24,BONE,410,HORIZONTAL_ALIGNMENT_CENTER,SERIF,5)
+			label(l(place,PLACES_RU.get(place,place)).to_upper(),Vector2(800,79),24,BONE,410,HORIZONTAL_ALIGNMENT_CENTER,SERIF,5)
 	if shop>=0: shop_panel(p)
 	if recording>0. and Prefs.subtitles: etched(heading,Vector2(960,953),26,1290,PAPER,.79,4)
 	if found and recording<=0 and note_time>0 and "[J]" in notice:

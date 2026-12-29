@@ -15,7 +15,10 @@ var suspended:=false
 var listening:=""
 var ip:=LineEdit.new()
 var paper:Texture2D
-const X=406.
+const PLACARD=preload("res://assets/interface/placard.svg")
+const POINT=preload("res://assets/interface/point.svg")
+const BASE=preload("res://assets/interface/smoke.svg")
+const X=576.
 const WIDTH=490.
 var start:=0.
 var gap:=0.
@@ -75,14 +78,16 @@ func rebuild() -> void:
 	lines.clear()
 	match page:
 		"home":
+			row("game","Game","Игра")
+			row("settings","Settings","Настройки")
+			row("stats","Statistics","Статистика")
+			row("credits","Credits","Авторы")
+			row("quit","Exit Game","Выход из игры")
+		"game":
 			row("solo","Single Player","Одиночная игра")
 			row("host","Host Game","Создать игру")
 			row("join","Join Game","Подключиться")
 			row("characters","Character Selection","Выбор персонажа")
-			row("stats","Statistics","Статистика")
-			row("settings","Settings","Настройки")
-			row("credits","Credits","Авторы")
-			row("quit","Exit","Выход из игры")
 		"pause":
 			row("resume","Resume","Продолжить")
 			row("settings","Settings","Настройки")
@@ -150,6 +155,9 @@ func rebuild() -> void:
 	if page=="keys": top=212.
 	gap=minf(66.,(747.-top)/maxi(rows.size(),1))
 	start=top+(747.-top-gap*(rows.size()-1))*.5
+	if page in ["home","game","pause"]:
+		gap=62.5
+		start=431.-gap*(rows.size()-1)*.5
 	selected=clampi(selected,0,rows.size()-1)
 	queue_redraw()
 
@@ -158,6 +166,7 @@ func back() -> void:
 		"home": return
 		"pause": chosen.emit("resume")
 		"lobby","connecting": chosen.emit("leave")
+		"join","characters": show_page("game")
 		"keys": show_page("controls")
 		"controls","graphics","sound": show_page("settings")
 		_: show_page("pause" if suspended else "home")
@@ -167,7 +176,7 @@ func activate(key:String,dir:=1) -> void:
 	if key.begins_with("pick"):
 		Prefs.officer=int(key[-1])
 		Prefs.save()
-		show_page("home")
+		show_page("game")
 		return
 	if key.begins_with("key_"):
 		listening=key.substr(4)
@@ -175,7 +184,7 @@ func activate(key:String,dir:=1) -> void:
 		return
 	match key:
 		"back": back(); return
-		"characters","credits","stats","settings","graphics","controls","keys","sound","join": show_page(key); return
+		"game","characters","credits","stats","settings","graphics","controls","keys","sound","join": show_page(key); return
 		"connect":
 			if not ip.text.is_valid_ip_address() or not ip.text.contains("."):
 				message=l("Enter an IPv4 address","Введи адрес IPv4")
@@ -217,7 +226,18 @@ func _input(e:InputEvent) -> void:
 			rebuild()
 		get_viewport().set_input_as_handled()
 		return
-	if e is InputEventMouse:
+	if e is InputEventJoypadButton and e.pressed:
+		match e.button_index:
+			JOY_BUTTON_DPAD_DOWN: selected=posmod(selected+1,rows.size())
+			JOY_BUTTON_DPAD_UP: selected=posmod(selected-1,rows.size())
+			JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT:
+				if rows[selected][2]!="": activate(rows[selected][0],1 if e.button_index==JOY_BUTTON_DPAD_RIGHT else -1)
+			JOY_BUTTON_A: activate(rows[selected][0])
+			JOY_BUTTON_B: back()
+			_: return
+		get_viewport().set_input_as_handled()
+		queue_redraw()
+	elif e is InputEventMouse:
 		var hit:=roundi((e.position.y-start)/gap)
 		if absf(e.position.x-X)<209 and hit>=0 and hit<rows.size() and absf(e.position.y-start-hit*gap)<gap*.5:
 			if selected!=hit:
@@ -241,6 +261,9 @@ func _input(e:InputEvent) -> void:
 
 func _draw() -> void:
 	if suspended: draw_rect(Rect2(0,0,1600,900),Color("0c172d78"))
+	if page in ["home","game","pause"]:
+		front()
+		return
 	var board:=Rect2(X-WIDTH*.5,46,WIDTH,808)
 	for j in 9:
 		draw_rect(Rect2(board.position+Vector2(8,9),board.size).grow(12+j*2),Color(0.07,.03,.01,.044))
@@ -269,14 +292,13 @@ func _draw() -> void:
 		star(crest+Vector2(s*109,0),5,gold_ink)
 	chain(crest,28,[INK,GOLD,CREAM,INK])
 	star(crest,17,GOLD)
-	var heading:String={"home":"COLUMBIA’S FALL","characters":l("Officers","Патрульные"),"settings":l("Settings","Настройки"),"pause":l("Pause","Пауза"),"lobby":l("Squad","Отряд"),"join":l("Join game","Подключение"),"connecting":l("Join game","Подключение"),"controls":l("Controls","Управление"),"stats":l("Statistics","Статистика"),"sound":l("Sound","Звук"),"graphics":l("Graphics","Графика"),"credits":l("Credits","Авторы"),"keys":l("Key bindings","Клавиши")}.get(page,"")
+	var heading:String={"characters":l("Officers","Патрульные"),"settings":l("Settings","Настройки"),"pause":l("Pause","Пауза"),"lobby":l("Squad","Отряд"),"join":l("Join game","Подключение"),"connecting":l("Join game","Подключение"),"controls":l("Controls","Управление"),"stats":l("Statistics","Статистика"),"sound":l("Sound","Звук"),"graphics":l("Graphics","Графика"),"credits":l("Credits","Авторы"),"keys":l("Key bindings","Клавиши")}.get(page,"")
 	label(heading.to_upper(),Vector2(X,172),43,INK,390,HORIZONTAL_ALIGNMENT_CENTER,SERIF)
 	rule(Vector2(X,206),342,gold_ink)
-	if page=="home": label("F A I R H A V E N    •    1 9 1 2",Vector2(X,229),17,RED,330)
 	for i in lines.size(): label(lines[i],Vector2(X,255+i*43),25,RED if i==0 else INK,380)
 	for i in rows.size():
 		var y:=start+i*gap
-		var text_color:=OXIDE if page=="home" else INK
+		var text_color:=INK
 		var focus:=selected==i
 		if focus:
 			var h:=minf(gap*.46,27)
@@ -295,6 +317,39 @@ func _draw() -> void:
 			label(text,Vector2(X-163,y-1),mini(28,roundi(gap*.6)),text_color,204,HORIZONTAL_ALIGNMENT_LEFT)
 			label(rows[i][2],Vector2(X+163,y-1),mini(25,roundi(gap*.54)),text_color if focus else RED,119,HORIZONTAL_ALIGNMENT_RIGHT)
 	rule(Vector2(X,769),304,gold_ink)
-	label(message if message!="" else ("DISTRICT POLICE   •   No. 07" if page=="home" else l("ESC    Back","ESC    Назад")),Vector2(X,796),19,RED if message!="" else OXIDE,322)
+	label(message if message!="" else l("ESC    Back","ESC    Назад"),Vector2(X,796),19,RED if message!="" else OXIDE,322)
 	label("0.1.0   /   PRE-ALPHA  2",Vector2(1561,871),17,CREAM,233,HORIZONTAL_ALIGNMENT_RIGHT,TYPE,4)
 
+
+# Upper street sign in the same 1600 × 900 logical coordinates as the hit tests.
+func front() -> void:
+	var board:=Rect2(X-215,141,430,631)
+	for k in 2:
+		var y:=board.position.y+26.+k*586
+		draw_rect(Rect2(X-294,y-7,91,16),Color("583421"))
+		draw_rect(Rect2(X-294,y-5,91,3),Color("b17a50"))
+		draw_rect(Rect2(X-294,y+5,91,4),Color("35222a"))
+		chain(Vector2(X-294,y),13,[DARK,OXIDE,GOLD,OXIDE,INK])
+	for j in 10:
+		draw_rect(Rect2(board.position+Vector2(-1,7),board.size).grow(4+j*1.6),Color(.16,.063,.029,.037))
+	draw_rect(board.grow(3.),Color("583825"))
+	draw_texture_rect(paper,board,false)
+	draw_texture_rect(PLACARD,board,false)
+	for i in rows.size():
+		var y:=start+i*gap
+		var text:String=rows[i][1].to_upper()
+		if selected==i:
+			draw_texture_rect(POINT,Rect2(X-190,y-23,380,48),false,Color(1,1,1,.65))
+		var ink:=Color("85421b") if i==selected else Color("8a502b")
+		var w:=TYPE.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,46).x
+		draw_set_transform(Vector2(X,y),0.,Vector2(minf(.59,264./maxf(1.,w)),1))
+		draw_string(TYPE,Vector2(-w*.5,16.9),text,HORIZONTAL_ALIGNMENT_LEFT,-1,46,Color("ffffc874"))
+		draw_string(TYPE,Vector2(-w*.5,16.),text,HORIZONTAL_ALIGNMENT_LEFT,-1,46,ink)
+		draw_set_transform(Vector2.ZERO)
+	if message!="": label(message,Vector2(X,617),23,RED,316)
+	draw_texture_rect(BASE,Rect2(641,802,318,47),false)
+	chain(Vector2(752,825),12.8,[DARK,GOLD,INK,Color("54711e"),Color("7e9f20")])
+	draw_arc(Vector2(752,825),8.,3.8,5.75,16,Color("ffe891"),1.1,true)
+	label("A",Vector2(752,824),17,DARK,22)
+	label(l("SELECT","ВЫБОР"),Vector2(768,825),20,CREAM,124,HORIZONTAL_ALIGNMENT_LEFT,TYPE,3)
+	label("COLUMBIA’S FALL    •    0.1.0-pre.2",Vector2(1567,871),15,CREAM,273,HORIZONTAL_ALIGNMENT_RIGHT,TYPE,3)

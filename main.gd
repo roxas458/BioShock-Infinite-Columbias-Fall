@@ -8,6 +8,7 @@ var world:Skyline
 var menu:Playbill
 var hud:HUD
 var cam:Camera3D
+var balcony:Node3D
 var hands:Viewmodel
 var grading:=ShaderMaterial.new()
 var actors:Dictionary={}
@@ -58,6 +59,8 @@ func _ready() -> void:
 	add_child(cam)
 	cam.near=.025
 	cam.far=235.
+	balcony=preload("res://world/cornice.gd").new()
+	cam.add_child(balcony)
 	cam.add_child(hands)
 	hands.visible=false
 	var filter:=ColorRect.new()
@@ -90,6 +93,7 @@ func volume() -> void:
 	voice.volume_db=linear_to_db(Prefs.voices*.012)
 
 func at_home() -> void:
+	balcony.visible=true
 	world.on_duty=false
 	world.rescue=Patrol.Rescue.UNKNOWN
 	world.set_shift(0)
@@ -98,9 +102,10 @@ func at_home() -> void:
 	cam.position=Vector3(3.9+.43*sin(cumulative*.09),5.45+.12*cos(cumulative*.13),7.15)
 	cam.look_at(Vector3(1.,6.38,-36))
 	cam.fov=55
-	grading.set_shader_parameter("flare",.57)
+	grading.set_shader_parameter("sun",Vector2(.534,.084))
+	grading.set_shader_parameter("flare",1.33)
 	grading.set_shader_parameter("damage",0.)
-	grading.set_shader_parameter("warmth",.12)
+	grading.set_shader_parameter("warmth",.38)
 
 func on_problem(why:String) -> void:
 	home(Prefs.local("Check address and UDP 28712","Проверь адрес и UDP 28712") if why=="failed" else Prefs.local("UDP 28712 is busy","UDP 28712 занят"))
@@ -176,6 +181,7 @@ func update_session() -> void:
 		walk_clock=0.
 		samples.clear()
 		if not world: return
+		balcony.visible=false
 		hud.state=net
 		hud.me=link.uid
 		hud.found=false
