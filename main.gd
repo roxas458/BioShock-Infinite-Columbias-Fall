@@ -81,6 +81,8 @@ func volume() -> void:
 	voice.volume_db=linear_to_db(Prefs.voices*.012)
 
 func at_home() -> void:
+	world.on_duty=false
+	world.docked=false
 	for bystander in world.crowd: bystander.visible=true
 	cam.position=Vector3(3.9+.43*sin(cumulative*.09),5.45+.12*cos(cumulative*.13),7.15)
 	cam.look_at(Vector3(1.,6.38,-36))
@@ -127,6 +129,7 @@ func select(action:String) -> void:
 func resume() -> void:
 	menu.visible=false
 	hud.shop=-1
+	look=false
 	hud.visible=true
 	link.paused=false
 	input_armed=false
@@ -158,10 +161,12 @@ func update_session() -> void:
 		previous_line=-1.
 		previous_area=""
 		walk_clock=0.
+		samples.clear()
 		if not world: return
 		hud.state=net
 		hud.me=link.uid
 		hud.found=false
+		hud.location_time=0.
 		hud.recording=0.
 		hud.last_kills=0
 		hud.faded=false
@@ -235,9 +240,11 @@ func _input(e:InputEvent) -> void:
 func use(p:Dictionary) -> void:
 	if p.hp<=0: return
 	var focus:=net.focus(link.uid)
-	if p.pos.distance_to(DESK)<2.78:
+	if not focus.is_empty() and focus[0]=="revive":
+		link.command("use")
+	elif p.pos.distance_to(DESK)<2.78:
 		listen()
-	elif not focus.is_empty() and focus[0] in ["med","shop"]:
+	elif not focus.is_empty() and focus[0] in ["med","shop"] and p.search<0:
 		hud.shop=0 if focus[0]=="med" else 4
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	else: link.command("use")
@@ -285,7 +292,14 @@ func update_view(dt:float) -> void:
 	if previous_line<0. and p.line>=0.: link.yaw=0. if p.dir==1 else PI
 	previous_line=p.line
 	var t:=clampf(dt,0.,.11)
+	world.on_duty=true
+	world.shift_time=net.time
+	world.docked=net.phase in [Patrol.Phase.EXIT,Patrol.Phase.WON]
+	world.approach=126.-net.timer
+	var stride:=floori(walk_clock/PI)
 	walk_clock+=body.speed*t*1.93
+	if stride!=floori(walk_clock/PI) and body.pos.y<.03 and body.hp>0:
+		play_sound("step",body.pos,true)
 	var punch:=kick*.055
 	kick=maxf(0.,kick-t*5.6)
 	pain=maxf(0.,pain-t*1.62)
@@ -398,11 +412,13 @@ func tracer(a:Vector3,b:Vector3,arc:bool) -> void:
 	var prev:=a
 	var life:=Node3D.new()
 	add_child(life)
-	var count:=12 if arc else 1
+	var count:=24 if arc else 1
 	for i in count:
 		var next:=a.lerp(b,float(i+1)/count)
-		if arc and i<count-1: next+=Vector3(randf_range(-.22,.22),randf_range(-.2,.2),0)
-		Deco.rod(life,prev,next,.018 if arc else .005,"arc" if arc else "bulb")
+		if arc and i<count-1:
+			var wobble:=minf(.233,.012+i*.024)
+			next+=Vector3(randf_range(-wobble,wobble),randf_range(-wobble,wobble),0)
+		Deco.rod(life,prev,next,minf(.013,.002+i*.001) if arc else .005,"arc" if arc else "bulb")
 		prev=next
 	get_tree().create_timer(.25 if arc else .052).timeout.connect(life.queue_free)
 
@@ -413,6 +429,9 @@ func play_sound(key:String,at:Vector3,local:bool) -> void:
 	s.max_distance=50.
 	s.volume_db=linear_to_db(Prefs.effects*.008)
 	s.pitch_scale=randf_range(.965,1.03)
+	if key=="step":
+		s.volume_db-=7.
+		s.pitch_scale*=.81 if absf(at.x)>12.5 or at.z>14. or at.z< -23. else 1.07
 	add_child(s)
 	s.position=cam.position if local else at
 	s.finished.connect(s.queue_free)

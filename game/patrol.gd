@@ -255,13 +255,23 @@ func focus(id:int) -> Array:
 		var mate:Dictionary=players[k]
 		if mate.down>0. and p.pos.distance_to(mate.pos)<2.6 and town.clear(eye(p),mate.pos+Vector3.UP):
 			return ["revive",k]
-	for i in 2:
-		if p.pos.distance_to(District.POSTS[i])<2.38: return ["ride",i]
-	if p.pos.distance_to(District.SHOP)<2.52: return ["shop",0]
-	if p.pos.distance_to(District.MED)<2.52: return ["med",0]
+	# Near the station doorway several interaction radii overlap. A machine
+	# behind a wall must never take priority over the cabinet in front of us.
+	var best:=[]
+	var reach:=INF
+	var here:Vector3=p.pos+Vector3.UP*2.18
+	for item in [["ride",0,District.POSTS[0],2.38],["ride",1,District.POSTS[1],2.38],["shop",0,District.SHOP,2.52],["med",0,District.MED,2.52]]:
+		var d:float=p.pos.distance_to(item[2])
+		if d<reach and d<item[3] and town.clear(here,item[2]+Vector3.UP*2.18):
+			reach=d
+			best=[item[0],item[1]]
 	for i in District.STORES.size():
-		if not (looted&(1<<i)) and p.pos.distance_to(District.STORES[i])<2.4: return ["cache",i]
-	return []
+		if looted&(1<<i): continue
+		var d:float=p.pos.distance_to(District.STORES[i])
+		if d<minf(reach,2.4) and town.clear(here,District.STORES[i]+Vector3.UP*1.35):
+			reach=d
+			best=["cache",i]
+	return best
 
 func interact(id:int,p:Dictionary) -> void:
 	var target:=focus(id)

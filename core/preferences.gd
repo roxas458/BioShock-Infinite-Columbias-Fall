@@ -79,7 +79,7 @@ func apply(resize:=false) -> void:
 			DisplayServer.window_set_position((DisplayServer.screen_get_size()-SIZES[resolution])/2)
 	for light in get_tree().get_nodes_in_group("sun"):
 		light.shadow_enabled=shadows
-		light.light_energy=brightness*.0053
+		light.light_energy=brightness*.0047
 
 func local(en:String,rus:String) -> String:
 	return rus if ru else en

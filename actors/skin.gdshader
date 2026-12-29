@@ -16,12 +16,12 @@ void fragment() {
 	float fine = texture(skin_map,p*2.7).g;
 	float ridge = (grain-.49)*.095+(fine-.44)*.043;
 	float blood = exp(-17.*abs(p.y-.91))*.28;
-	vec3 skin = vec3(.38,.172,.095)*vec3(1.+blood,1.-blood,1.-blood);
-	skin = mix(skin,vec3(.54,.329,.21),COLOR.g);
+	vec3 skin = vec3(.57,.298,.164)*vec3(1.+blood,1.-blood,1.-blood);
+	skin = mix(skin,vec3(.67,.411,.27),COLOR.g);
 	ALBEDO = skin*(.92+ridge*2.1-.17*COLOR.b);
 	ROUGHNESS = .59+.19*fine-.23*COLOR.g;
 	SPECULAR = .27;
-	EMISSION = skin*.08;
+	EMISSION = skin*.113;
 	if (p.y<-.115) {
 		// Rib knit on both uniform cuffs, using the unbent forearm coordinates.
 		float rib = sin(p.x*101.+.21*sin(p.y*6.));

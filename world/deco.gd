@@ -6,7 +6,7 @@ const COLORS := {
 	"ochre":"d18924","gold":"e8ac55","trim":"b68a50","brass":"efaf58","steel":"8f9a9d","iron":"233647",
 	"ink":"11171b","coal":"1f2227","sea":"16464b","jade":"247a6d","patina":"487775","rose":"ae3232","wine":"501d27",
 	"ivory":"dbbf91","white":"f2e4bc","red":"de3c32","blue":"3488ba","green":"5bad87",
-	"bulb":"ffcf8b","neon":"78c7be","alarm":"ff3631","arc":"55bcff","flame":"ff6823","psy":"d086ff",
+	"wax":"ffdd98","bulb":"ffcf8b","neon":"78c7be","alarm":"ff3631","arc":"55bcff","flame":"ff6823","psy":"d086ff",
 	"skin":"ad6947","glove":"512e21","palm":"d18d60","leather":"40281d","hair":"2b1d1b",
 	"tile":"ffffff","damask":"faf5ed","wood":"f3ddd1","rug":"ffffff","gilt":"e2ad5c"
 }
@@ -16,7 +16,7 @@ static var library := {}
 static var models := {}
 
 const SURFACE := {
-	"stone":"sandstone_blocks_04","render":"plastered_wall_02","street":"cobblestone_floor_05",
+	"envelope":"denim_fabric_04","stone":"sandstone_blocks_04","render":"plastered_wall_02","street":"cobblestone_floor_05",
 	"stucco":"blue_plaster_weathered","parquet":"herringbone_parquet","brick":"dark_brick_wall",
 	"onyx":"marble_tiles","cloth":"denim_fabric_04","hide":"fabric_leather_01"}
 static func fabric(id: String,tint: String) -> StandardMaterial3D:
@@ -46,6 +46,9 @@ static func material(key: String) -> StandardMaterial3D:
 			surface.albedo_color=Color("ffdbc5")
 			surface.normal_scale=1.28
 		surface.uv1_scale = Vector3.ONE*(.216 if key in ["brick","stucco","ruin","parquet"] else .34)
+		if key=="envelope":
+			surface.albedo_color=Color("f7c993")
+			surface.normal_scale=.25
 		if key=="street": surface.uv1_scale=Vector3.ONE*.32
 		if key=="stone": surface.uv1_scale=Vector3.ONE*.175
 		if key in ["patina","plate"]: surface.metallic = .41
@@ -68,6 +71,10 @@ static func material(key: String) -> StandardMaterial3D:
 		m.uv1_scale = Vector3.ONE*(.36 if m.uv1_world_triplanar else 1.0)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if key=="tile": m.roughness = .24
+	if key=="wax":
+		m.emission_enabled=true
+		m.emission=Color("ffc76c")
+		m.emission_energy_multiplier=.42
 	if key in LUM:
 		m.emission_enabled = true
 		m.emission = m.albedo_color

@@ -13,11 +13,13 @@ void fragment() {
 	vec3 halo=textureLod(screen,uv,4.).rgb;
 	// Haze in front of very bright surfaces and a cooler, quieter shadow range.
 	float lum=dot(rgb,vec3(.2126,.7152,.0722));
-	vec3 shade=vec3(.038,.055,.094)*(1.-smoothstep(.2,.82,lum));
-	vec3 under=rgb*vec3(.88,.90,.96)+shade;
+	vec3 shade=vec3(.034,.035,.064)*(1.-smoothstep(.2,.82,lum));
+	vec3 under=rgb*vec3(.97,.92,.99)+shade;
 	vec3 high=rgb*vec3(1.,.945,.905);
 	rgb=mix(under,high,smoothstep(.32,.97,lum));
-	rgb += .18*max(soft-.65,vec3(0.))+.38*max(halo-.54,vec3(0.));
+	rgb += .11*(rgb-soft);
+	rgb += .14*max(soft-.72,vec3(0.))+.24*max(halo-.65,vec3(0.));
+	rgb -= .22*max(rgb-.89,vec3(0.));
 	rgb = mix(rgb, rgb*vec3(1.13,.887,.80),warmth);
 	vec2 d=(uv-sun)*vec2(1.78,1.);
 	float rays=sin(39.*atan(d.y,d.x))*.018+sin(11.*atan(d.y,d.x))*.028;

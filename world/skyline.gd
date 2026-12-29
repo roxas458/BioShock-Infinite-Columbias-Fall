@@ -3,8 +3,8 @@ extends Node3D
 const D=preload("res://world/deco.gd")
 const AX=Vector3(PI/2,0,0)
 const SIDE=Vector3(0,0,PI/2)
-const SAND="f7deb1"
-const MILK="fff0ce"
+const SAND="dec199"
+const MILK="eddaba"
 const COPPER="417573"
 const SLATE="294050"
 const RED="b1362d"
@@ -16,6 +16,10 @@ var sun:DirectionalLight3D
 var pier:Node3D
 var stage:Node3D
 var tower_clock:Node3D
+var on_duty:=false
+var shift_time:=0.
+var approach:=0.
+var docked:=false
 var trams:Array[Node3D]=[]
 var vigil:OmniLight3D
 var crowd:Array[Rig]=[]
@@ -44,18 +48,18 @@ func _ready() -> void:
 	env.fog_enabled=true
 	env.fog_light_color=Color("cadcfc")
 	env.fog_light_energy=.83
-	env.fog_density=.0065
+	env.fog_density=.0054
 	env.fog_sky_affect=.025
-	env.fog_sun_scatter=.14
+	env.fog_sun_scatter=.066
 	sky.environment=env
 	add_child(sky)
 	sun=DirectionalLight3D.new()
 	add_child(sun)
 	sun.add_to_group("sun")
 	sun.light_color=Color("ffe1ad")
-	sun.light_energy=Prefs.brightness*.0053
-	sun.light_specular=.45
-	sun.rotation_degrees=Vector3(-41,-42,0)
+	sun.light_energy=Prefs.brightness*.0047
+	sun.light_specular=.39
+	sun.rotation_degrees=Vector3(-50,-37,0)
 	sun.shadow_enabled=Prefs.shadows
 	sun.directional_shadow_max_distance=78.
 	sun.shadow_blur=1.6
@@ -93,19 +97,20 @@ func _ready() -> void:
 	_process(0.)
 
 func _process(dt:float) -> void:
-	time+=dt
+	time=shift_time if on_duty else time+dt
 	boats[0].position=Vector3(13+sin(time*.023)*32,20+sin(time*.47)*.33,-51)
 	boats[1].position=Vector3(35+sin(time*.033)*8,13+cos(time*.4)*.42,-27)
 	boats[2].position=Vector3(-19+cos(time*.051)*7,11+sin(time*.5)*.37,-35)
-	pier.position.y=6.45+.19*sin(time*.89)
+	var arrival:=1.-smoothstep(0.,2.8,approach) if docked else 1.
+	pier.position=Vector3(-14.*arrival,6.45+.19*sin(time*.89)+arrival*5.,-36.-arrival*26.)
 	tower_clock.rotation.z=-time*.095
 	for i in trams.size():
 		var phase:=fposmod(time*.053+i*.333,1.)
 		trams[i].position=Vector3(-3.2,11.3,-32.+phase*68.)
-	vigil.light_energy=.77+.046*sin(time*11.)+.056*sin(time*5.7)
+	vigil.light_energy=1.38+.046*sin(time*11.)+.056*sin(time*5.7)
 
 func airship(g:Node3D) -> void:
-	D.ball(g,Vector3.ZERO,Vector3(20,5.25,5.25),SAND)
+	D.ball(g,Vector3.ZERO,Vector3(20,5.25,5.25),"envelope")
 	for k in range(1,12):
 		var x:=cos(k*PI/12)*10.
 		var r:=sin(k*PI/12)*2.65
@@ -290,10 +295,15 @@ func house(spec:Array) -> void:
 		var side:=D.pivot(g,Vector3((1-2*j)*w/2,0,0),PI*(j-.5))
 		for k in 3:
 			for y in [2.,6.17,9.9]: window(side,(k-1)*2.65,y,color,y>3.)
+	for i in roundi(w*2.1):
+		var x:float=(float(i)+.5)*w/roundi(w*2.1)-w*.5
+		D.box(wall,Vector3(x,11.68,-.355),Vector3(.23,.41,.69),SAND)
+		D.box(wall,Vector3(x,8.008,-.32),Vector3(.18,.146,.56),SAND)
 	D.box(g,Vector3(0,12.67,0),Vector3(w-.21,.82,depth-.39),SLATE)
 	for x in [-2.9,0,2.9]:
 		D.rod(g,Vector3(x,4,1),Vector3(x,3.07,1),.029,"trim")
 		D.ball(g,Vector3(x,3.,1),Vector3.ONE*.43,"bulb")
+	if yaw>0: return
 	D.box(g,Vector3(0,1.85,depth/2-.27),Vector3(4.,2.,.09),"wood")
 	D.box(g,Vector3(0,1.85,depth/2-.36),Vector3(3.82,1.82,.12),color)
 	D.sign_text(g,Vector3(0,1.94,depth/2-.45),"DISTRICT  07" if yaw==0 else "FAIRHAVEN",.48,"ivory",PI)
@@ -367,7 +377,16 @@ func terminal() -> void:
 func furniture() -> void:
 	var g:=D.pivot(stage,Vector3(0,0,-4))
 	for j in [[.12,2.42,.24,SAND],[.35,2.25,.25,MILK],[.79,2.05,.82,SAND],[1.11,2.24,.19,MILK],[1.22,2.03,.05,"469792"],[1.52,.88,.67,"trim"],[3.,.54,3.,COPPER],[4.3,.77,.24,"brass"]]:
-		D.disc(g,Vector3(0,j[0],0),j[1],j[2],j[3])
+		D.disc(g,Vector3(0,j[0],0),j[1],j[2],"stone" if j[3]==SAND else j[3])
+	D.contact(g,Vector3(0,-.045,0),Vector2(7.6,7.6))
+	for band in [[.255,2.32],[.492,2.12],[1.004,2.16],[1.2,2.21],[1.89,.71],[3.91,.63],[4.12,.7]]:
+		D.disc(g,Vector3.UP*band[0],band[1],.057,"brass")
+	for i in 16:
+		var spoke:=D.pivot(g,Vector3.ZERO,i*PI/8.)
+		D.disc(spoke,Vector3(0,.747,2.019),.199,.087,"trim",AX)
+		D.disc(spoke,Vector3(0,.747,2.072),.139,.048,COPPER,AX)
+		D.box(spoke,Vector3(0,.747,2.107),Vector3(.126,.126,.037),"brass",Vector3(0,0,.785))
+		D.disc(spoke,Vector3(0,2.93,.519),.032,2.21,"trim")
 	for a in [0.,PI]:
 		var f:=D.pivot(g,Vector3.ZERO,a)
 		D.disc(f,Vector3(0,5.35,0),1.19,.67,SLATE,AX)
@@ -376,7 +395,11 @@ func furniture() -> void:
 		for i in 12:
 			var hour:=D.pivot(f,Vector3(0,5.35,.48))
 			hour.rotation.z=i*PI/6
-			D.box(hour,Vector3(0,.84,0),Vector3(.069,.19,.04),SLATE)
+			D.sign_text(hour,Vector3(0,.79,.023),["XII","XI","X","IX","VIII","VII","VI","V","IV","III","II","I"][i],.152,"ink")
+			for j in 5:
+				var ang:=j*PI/30.
+				D.disc(hour,Vector3(.943*sin(ang),.943*cos(ang),0),.027 if j==0 else .014,.034,SLATE,AX)
+		D.disc(f,Vector3(0,5.35,.55),.102,.067,SLATE,AX)
 		D.rod(f,Vector3(0,5.35,.51),Vector3(-.51,5.54,.51),.056,SLATE)
 		D.rod(f,Vector3(0,5.35,.52),Vector3(.57,5.88,.52),.044,SLATE)
 	tower_clock=Node3D.new()
@@ -556,6 +579,16 @@ func transport() -> void:
 		var g:=D.Layout.new()
 		add_child(g)
 		D.box(g,Vector3.ZERO,Vector3(2.07,1.66,4.59),"wood")
+		for x in [-.82,.82]:
+			D.box(g,Vector3(x,-.89,0),Vector3(.15,.16,4.58),SLATE)
+			for k in 6:
+				D.disc(g,Vector3(x,-.98,k*.74-1.85),.051,.045,"brass")
+		for j in 5:
+			D.box(g,Vector3(0,-.856,j*.96-1.92),Vector3(1.86,.052,.059),"trim")
+		for s in [-1,1]:
+			for x in [-.76,.76]:
+				D.box(g,Vector3(x,0,s*2.33),Vector3(.069,1.46,.1),"brass")
+				D.ball(g,Vector3(x,.66,s*2.42),Vector3.ONE*.15,"bulb")
 		for y in [-.81,.02,.78]:
 			D.box(g,Vector3(0,y,0),Vector3(2.2,.11,4.69),"trim")
 		for s in [-1,1]:
@@ -603,7 +636,9 @@ func sanctuary() -> void:
 			var h:=rng.randf_range(.11,.35)
 			var x:=.28*(j-8)+rng.randf_range(-.05,.05)
 			var at:=Vector3(x,y+.06,z+rng.randf_range(-.137,.14))
-			D.disc(room,at+Vector3.UP*h*.5,.073,h,MILK)
+			D.disc(room,at+Vector3.UP*h*.5,.073,h,"wax")
+			D.disc(room,at+Vector3.UP*.004,.099,.009,"wax")
+			candle(room,at+Vector3.UP*(h+.07))
 			D.ball(room,at+Vector3.UP*(h+.07),Vector3(.05,.17,.05),"bulb")
 	D.box(room,Vector3(0,.53,.62),Vector3(1.48,1.05,.64),"wood")
 	D.box(room,Vector3(0,1.04,.62),Vector3(1.63,.072,.77),"trim")
@@ -612,6 +647,20 @@ func sanctuary() -> void:
 		D.disc(room,Vector3(x,1.33,.59),.109,.054,"brass")
 	D.disc(room,Vector3(0,2.65,-1.22),.62,.12,SLATE,AX)
 	D.sign_text(room,Vector3(0,2.65,-1.1),"1912",.37,"ivory")
-	vigil=D.lamp(self,Vector3(19.69,1.88,-4),"ff9637",1.,4.7)
+	vigil=D.lamp(self,Vector3(19.69,1.88,-4),"ff902a",1.,4.3)
 	for z in [-6,-2]:
 		D.lamp(self,Vector3(20.,1.62,z),"ff8532",.52,2.79)
+
+var fire_glow:QuadMesh
+func candle(room:Node3D,at:Vector3) -> void:
+	if not fire_glow:
+		fire_glow=QuadMesh.new()
+		fire_glow.size=Vector2(.59,.71)
+		var glow:=ShaderMaterial.new()
+		glow.shader=preload("res://world/candle.gdshader")
+		fire_glow.material=glow
+	var spark:=MeshInstance3D.new()
+	spark.mesh=fire_glow
+	spark.position=at+Vector3(0,0,.037)
+	spark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(spark)
