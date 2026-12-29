@@ -3,7 +3,7 @@ extends Node
 const FILE = "user://precinct.cfg"
 const NAMES = ["Thomas Reed", "Henry Collins", "Arthur Bennett", "William Hayes"]
 const SETTINGS = ["ru","officer","volume","voices","music","effects","ambience","fov","sensitivity","invert","fullscreen","vsync","shadows","scale_3d","limit","brightness","aa","address","wins","kills","rounds","subtitles","subs_ru","seat","bindings","resolution","hold_aim"]
-const KEYS = {"forward":KEY_W, "back":KEY_S, "left":KEY_A, "right":KEY_D, "sprint":KEY_SHIFT, "jump":KEY_SPACE, "duck":KEY_CTRL, "use":KEY_E, "power":KEY_Q, "reload":KEY_R, "ready":KEY_G,"ping":KEY_T}
+const KEYS = {"forward":KEY_W, "back":KEY_S, "left":KEY_A, "right":KEY_D, "sprint":KEY_SHIFT, "jump":KEY_SPACE, "duck":KEY_CTRL, "use":KEY_E, "power":KEY_Q, "switch":KEY_C, "reload":KEY_R, "ready":KEY_G,"ping":KEY_T}
 var ru := false
 var officer := 0
 var volume := 80

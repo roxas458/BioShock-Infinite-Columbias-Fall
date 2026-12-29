@@ -2,7 +2,7 @@ class_name Link
 extends Node
 
 const PORT=28712
-const VERSION=1
+const VERSION=2
 signal problem(message:String)
 signal updated
 signal sound(cue:String,id:int,a:Vector3,b:Vector3)

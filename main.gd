@@ -1,6 +1,5 @@
 extends Node
 
-const DESK=Vector3(19.8,0,-4)
 const LOG_EN=["Fairhaven dispatch. Nora Bell, night shift.","I signed for forty seats on that airship.","They loaded forty crates of machine parts.","The families are still here, in the Bellevue.","If you’re listening, keep the north pier open. Please."]
 const LOG_RU=["Диспетчерская Фэйрхейвена. Нора Белл, ночная смена.","Я расписалась за сорок мест на дирижабле.","Они погрузили сорок ящиков с деталями для станков.","А семьи всё ещё здесь, в «Бельвю».","Если меня кто-нибудь слышит, не закрывайте северную пристань. Прошу."]
 const NO_DISPLAY="headless"
@@ -26,6 +25,8 @@ var samples:=PackedFloat32Array()
 var input_armed:=true
 var previous_line:=-1.
 var previous_area:=""
+var last_rescue:=Patrol.Rescue.UNKNOWN
+var last_phase:=Patrol.Phase.LOBBY
 var manual_camera:=false
 var net:Patrol:
 	get: return link.sim
@@ -90,6 +91,8 @@ func volume() -> void:
 
 func at_home() -> void:
 	world.on_duty=false
+	world.rescue=Patrol.Rescue.UNKNOWN
+	world.set_shift(0)
 	world.docked=false
 	for bystander in world.crowd: bystander.visible=true
 	cam.position=Vector3(3.9+.43*sin(cumulative*.09),5.45+.12*cos(cumulative*.13),7.15)
@@ -168,6 +171,8 @@ func update_session() -> void:
 		pain=0.
 		previous_line=-1.
 		previous_area=""
+		last_rescue=Patrol.Rescue.UNKNOWN
+		last_phase=net.phase
 		walk_clock=0.
 		samples.clear()
 		if not world: return
@@ -181,7 +186,7 @@ func update_session() -> void:
 		menu.suspended=true
 		theme.stop()
 		resume()
-		hud.toast(Prefs.local("Dispatch   •   Hold the pier until the last airship arrives.","Диспетчер   •   Удерживайте пристань до прибытия последнего дирижабля."),5.2)
+		hud.toast(Prefs.local("Command   •   Civilians evacuated. Hold the north pier.","Штаб   •   Гражданские эвакуированы. Удерживайте северную пристань."),5.2)
 	if net.phase in [Patrol.Phase.WON,Patrol.Phase.LOST] and not complete:
 		complete=true
 		if not world: return
@@ -202,19 +207,42 @@ func _input(e:InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			home()
 		return
+	if p.search>=0:
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.physical_keycode==KEY_X or e.is_action_pressed("use"): link.command("use")
+			elif e.keycode==KEY_ESCAPE or e.physical_keycode==KEY_B: link.command("cancel")
+		if e is InputEventJoypadButton and e.pressed:
+			if e.button_index==JOY_BUTTON_X: link.command("use")
+			if e.button_index==JOY_BUTTON_B: link.command("cancel")
+		if e is InputEventMouseButton and e.pressed:
+			if e.button_index==MOUSE_BUTTON_LEFT: link.command("use")
+			if e.button_index==MOUSE_BUTTON_RIGHT: link.command("cancel")
+		input_armed=false
+		return
 	if hud.shop>=0:
 		if e is InputEventKey and e.pressed and not e.echo:
 			match e.keycode:
 				KEY_ESCAPE: resume()
-				KEY_UP: hud.shop=posmod(hud.shop-1,8)
-				KEY_DOWN: hud.shop=posmod(hud.shop+1,8)
+				KEY_UP: hud.set_shop(hud.shop-1)
+				KEY_DOWN: hud.set_shop(hud.shop+1)
 				KEY_ENTER,KEY_KP_ENTER,KEY_SPACE: link.command("buy",hud.shop)
-		if e is InputEventMouse:
-			var i:=roundi((e.position.y-292)/44.)
-			if i in range(8) and e.position.x>443 and e.position.x<807: hud.shop=i
+				_:
+					if e.physical_keycode==KEY_B: resume()
+		elif e is InputEventJoypadButton and e.pressed:
+			match e.button_index:
+				JOY_BUTTON_B: resume()
+				JOY_BUTTON_A: link.command("buy",hud.shop)
+				JOY_BUTTON_DPAD_UP: hud.set_shop(hud.shop-1)
+				JOY_BUTTON_DPAD_DOWN: hud.set_shop(hud.shop+1)
+		elif e is InputEventMouse:
+			var i:=hud.visible_item(e.position)
+			if e is InputEventMouseMotion and i>=0: hud.set_shop(i)
 			if e is InputEventMouseButton and e.pressed:
-				if e.button_index==1 and i in range(8) and e.position.x>443 and e.position.x<807: link.command("buy",hud.shop)
-				if e.button_index in [4,5]: hud.shop=posmod(hud.shop+(1 if e.button_index==5 else -1),8)
+				if e.button_index==MOUSE_BUTTON_RIGHT: resume()
+				if e.button_index==1 and i>=0:
+					hud.set_shop(i)
+					link.command("buy",hud.shop)
+				if e.button_index in [4,5]: hud.set_shop(hud.shop+(1 if e.button_index==5 else -1))
 		return
 	if e is InputEventMouseMotion:
 		var factor:float=Prefs.sensitivity*.00047*(.5 if look else 1.)
@@ -242,7 +270,7 @@ func _input(e:InputEvent) -> void:
 		elif e.physical_keycode>=KEY_1 and e.physical_keycode<=KEY_5: link.command("weapon",(e.physical_keycode-KEY_1+1)%5)
 		elif e.is_action_pressed("use"): use(p)
 		else:
-			for action in ["reload","ready","power","ping"]:
+			for action in ["reload","ready","power","switch","ping"]:
 				if e.is_action_pressed(action): link.command(action)
 
 func use(p:Dictionary) -> void:
@@ -250,10 +278,11 @@ func use(p:Dictionary) -> void:
 	var focus:=net.focus(link.uid)
 	if not focus.is_empty() and focus[0]=="revive":
 		link.command("use")
-	elif p.pos.distance_to(DESK)<2.78:
+	elif not focus.is_empty() and focus[0]=="record":
+		link.command("use")
 		listen()
 	elif not focus.is_empty() and focus[0] in ["med","shop"] and p.search<0:
-		hud.shop=0 if focus[0]=="med" else 4
+		hud.set_shop(0 if focus[0]=="med" else 4,true)
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	else: link.command("use")
 
@@ -267,7 +296,7 @@ func _physics_process(_dt:float) -> void:
 	if not in_game or not world or manual_camera: return
 	link.axis=Vector2.ZERO
 	link.buttons=0
-	if complete or menu.visible or hud.shop>=0: return
+	if complete or menu.visible or hud.shop>=0 or net.players[link.uid].search>=0: return
 	link.axis=Input.get_vector("left","right","forward","back")
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): input_armed=true
 	if Input.is_action_pressed("sprint"): link.buttons|=Patrol.RUN
@@ -297,10 +326,17 @@ func update_view(dt:float) -> void:
 			if net.players[id].hp>0:
 				body=net.players[id]
 				break
-	if previous_line<0. and p.line>=0.: link.yaw=0. if p.dir==1 else PI
+	if previous_line<0. and p.line>=0.:
+		link.yaw=0. if p.dir==1 else PI
+		play_sound("rail",p.pos,true)
+	if previous_line>=0. and p.line<0.: play_sound("rail",p.pos,true)
 	previous_line=p.line
 	var t:=clampf(dt,0.,.11)
 	world.on_duty=true
+	world.rescue=net.rescue
+	world.route_time=net.route_time
+	world.departed=net.departed
+	world.set_shift(net.wave)
 	world.shift_time=net.time
 	world.docked=net.phase in [Patrol.Phase.EXIT,Patrol.Phase.WON]
 	world.approach=126.-net.timer
@@ -319,12 +355,13 @@ func update_view(dt:float) -> void:
 		pos=net.town.trace(pos,pos+cam.basis.z*3.+Vector3.UP*.43)
 		pos-=cam.basis.z*.12
 	cam.position=cam.position.lerp(pos,minf(1.,t*27.)) if body.pos.distance_to(cam.position)<2.6 and not inspect else pos
-	var aiming:bool=look and p.reload==0. and p.cast<=0. and p.gun>0
+	var aiming:bool=p.search<0 and look and p.reload==0. and p.cast<=0. and p.gun>0
 	hands.precision=move_toward(hands.precision,float(aiming),t*6.4)
 	cam.fov=lerpf(Prefs.fov,34. if p.gun==4 else Prefs.fov*.77,hands.precision)
 	hands.position.z=-.2294*(tan(deg_to_rad(38.5))/tan(deg_to_rad(Prefs.fov*.5))-1.)
-	hands.visible=p.hp>0 and not inspect and not complete and hud.shop<0 and p.search<0
-	hands.motion(t,p.gun,0,p.speed,p.reload,p.cast>.38)
+	hands.visible=p.hp>0 and not inspect and not complete
+	hands.motion(t,p.gun,p.power,p.speed,p.reload,p.cast>.38)
+	hands.lower_for_search(t,p.search>=0)
 	actors_update(t,inspect or spectate)
 	grading.set_shader_parameter("damage",pain)
 	var facing:Vector3=-cam.basis.z
@@ -339,7 +376,6 @@ func update_view(dt:float) -> void:
 	for bystander in world.crowd:
 		bystander.visible=net.wave==0
 		if bystander.visible: bystander.pose(t,0.,false,false,-1)
-	world.sun.light_color=Color("ffe1ad").lerp(Color("ff9960"),net.wave*.184)
 	if p.kills>hud.last_kills: hud.hit_time=.24
 	hud.last_kills=p.kills
 	hud.note_time-=t
@@ -351,7 +387,21 @@ func update_view(dt:float) -> void:
 		hud.place=place
 		hud.location_time=2.52
 	if hud.shop>=0 and (p.hp<=0 or net.focus(link.uid).is_empty()): resume()
-	if p.pos.distance_to(DESK)<2.78 and not voice.playing: hud.toast("[%s] "%Prefs.key_name("use")+Prefs.local("Play dispatch recording","Слушать запись диспетчера"),.18)
+	if last_phase!=net.phase:
+		last_phase=net.phase
+		if net.phase==Patrol.Phase.EXIT:
+			play_sound("signal",p.pos,true)
+			hud.toast(Prefs.local("Last call! Board together at North Terminal.","Последний рейс! Соберитесь на северной пристани."),5.)
+	if last_rescue!=net.rescue:
+		last_rescue=net.rescue
+		match net.rescue:
+			Patrol.Rescue.REPORTED:
+				hud.found=true
+				hud.toast(Prefs.local("40 civilians left behind. Divert a car at Franklin Exchange.","В отеле осталось 40 человек. Переведите стрелку на бирже Франклина."),6.)
+			Patrol.Rescue.ROUTING:
+				hud.toast(Prefs.local("Guard the switch for ten seconds.","Охраняйте пульт десять секунд."),3.)
+			Patrol.Rescue.SAFE:
+				hud.toast(Prefs.local("Car dispatched. All 40 passengers aboard.    +30 $","Вагон отправлен. Все 40 пассажиров на борту.    +30 $"),6.)
 	if voice.playing:
 		var now:=voice.get_playback_position()
 		var ix:=clampi([4.96,9.52,14.18,18.48].bsearch(now),0,4)
@@ -396,7 +446,28 @@ func cue(key:String,id:int,a:Vector3,b:Vector3) -> void:
 	if not world: return
 	var own:=id==link.uid
 	if own and key=="pain": pain=.92
-	if key=="shock":
+	if key=="flame":
+		var burst:=CPUParticles3D.new()
+		burst.amount=57
+		burst.one_shot=true
+		burst.explosiveness=.93
+		burst.lifetime=.54
+		burst.mesh=SphereMesh.new()
+		burst.mesh.material=Deco.material("flame")
+		burst.initial_velocity_min=2.
+		burst.initial_velocity_max=6.4
+		burst.spread=180.
+		burst.gravity=Vector3.UP*4.
+		burst.scale_amount_min=.036
+		burst.scale_amount_max=.22
+		add_child(burst)
+		burst.position=b
+		burst.finished.connect(burst.queue_free)
+		var light:=Deco.lamp(world,b,"ff7521",2.4,6.)
+		var tween:=create_tween()
+		tween.tween_property(light,"light_energy",0.,.51)
+		tween.tween_callback(light.queue_free)
+	if key in ["shock","flame"]:
 		if own: hands.casting=1.
 		elif actors.has(id): actors[id].field.casting=1.
 	if key in Arsenal.SFX:
@@ -414,7 +485,7 @@ func cue(key:String,id:int,a:Vector3,b:Vector3) -> void:
 	if key=="arc":
 		tracer(a+cam.basis*Vector3(-.15,-.13,-.32) if own else a,b,true)
 		return
-	play_sound(key,a,own)
+	play_sound(key,a,own or key=="signal")
 
 func tracer(a:Vector3,b:Vector3,arc:bool) -> void:
 	var prev:=a
@@ -432,7 +503,7 @@ func tracer(a:Vector3,b:Vector3,arc:bool) -> void:
 
 func play_sound(key:String,at:Vector3,local:bool) -> void:
 	var s:=AudioStreamPlayer3D.new()
-	s.stream=load("res://assets/audio/"+key+".wav")
+	s.stream=load("res://assets/audio/"+key+(".ogg" if key in ["rail","signal"] else ".wav"))
 	s.unit_size=4.
 	s.max_distance=50.
 	s.volume_db=linear_to_db(Prefs.effects*.008)
@@ -451,7 +522,7 @@ func report() -> void:
 	ms.sort()
 	var f:=FileAccess.open("user://FrameReport.txt",FileAccess.WRITE)
 	if not f: return
-	f.store_line("Columbia's Fall 0.1.0-pre.1 • "+OS.get_name()+" • "+RenderingServer.get_video_adapter_name())
+	f.store_line("Columbia's Fall 0.1.0-pre.2 • "+OS.get_name()+" • "+RenderingServer.get_video_adapter_name())
 	f.store_line("FPS %d | frame %.2f ms | p95 %.2f ms | physics %.2f ms"%[Engine.get_frames_per_second(),samples[-1],ms[floori(ms.size()*.95)],Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)*1000.])
 	f.store_line("3D %d%% | draw calls %d | ping %d ms | enemies %d | players %d"%[Prefs.scale_3d,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),link.ping,net.foes.size(),net.players.size()])
 	f.close()

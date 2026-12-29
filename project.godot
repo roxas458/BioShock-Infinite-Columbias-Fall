@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="Columbia's Fall"
-config/version="0.1.0-pre.1"
+config/version="0.1.0-pre.2"
 config/description="Fairhaven District, 1912"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

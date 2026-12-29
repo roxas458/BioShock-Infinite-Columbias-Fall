@@ -158,7 +158,18 @@ static func assemble(root: Node3D,id: int) -> Node3D:
 		D.disc(magazine,Vector3(0,.019,-.24),.146,.108,"iron",AXIS)
 		D.disc(magazine,Vector3(0,.019,-.231),.117,.132,"brass",AXIS)
 		D.disc(magazine,Vector3(0,.019,-.231),.098,.136,"coal",AXIS)
-		for i in 10: D.disc(g,Vector3(0,.083,-.32-.02*i),.044,.009,"iron",AXIS)
+		for i in 10:
+			D.disc(g,Vector3(0,.083,-.32-.02*i),.047,.015,"gilt" if i%2 else "iron",AXIS)
+		for j in 3:
+			var a:float=-.76+.76*j
+			D.box(g,Vector3(cos(a)*.042,.083+sin(a)*.042,-.411),Vector3(.013,.019,.212),"gilt",Vector3(0,0,a))
+		for z in [-.336,-.504]:
+			D.disc(g,Vector3(0,.083,z),.052,.017,"gilt",AXIS)
+		for i in [-1,1]:
+			D.box(g,Vector3(.024*i,.147,-.501),Vector3(.006,.062,.015),"iron")
+		D.box(g,Vector3(0,.179,-.501),Vector3(.052,.006,.015),"iron")
+		D.disc(g,Vector3(0,.12,-.494),.009,.05,"brass")
+
 		for i in 18:
 			var a := TAU*i/18
 			D.disc(magazine,Vector3(.112*cos(a),.019+.112*sin(a),-.161),.006,.012,"steel",AXIS)
@@ -363,3 +374,13 @@ func motion(dt: float,id: int,ability: int,speed: float,loading: float,hold: boo
 		aura.light_energy = .003+.046*cast+.001*sin(gait*8.)
 	if tip and recoil>.56: muzzle.global_position=tip.global_position
 	muzzle.light_energy = (4.5 if id>0 and recoil>.56 else 0.)
+
+var lowered:=0.
+
+func lower_for_search(dt:float,searching:bool) -> void:
+	lowered=move_toward(lowered,float(searching),dt*5.2)
+	if lowered<=0.: return
+	var amt:=smoothstep(0.,1.,lowered)
+	var long_gun:=selected in [2,3,4]
+	right.position=right.position.lerp(Vector3(.318,-.339,-.36) if long_gun else Vector3(.37,-.393,-.584),amt)
+	right.rotation=right.rotation.lerp(Vector3(.044,1.53,-.075) if long_gun else Vector3(.013,.41,-.09),amt)

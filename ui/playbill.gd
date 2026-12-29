@@ -137,8 +137,8 @@ func rebuild() -> void:
 		"keys":
 			var i:=0
 			for action in Prefs.KEYS:
-				var en:String=["Forward","Back","Left","Right","Sprint","Jump","Crouch","Use","Electric arc","Reload","Vote ready","Mark"][i]
-				var rus:String=["Вперёд","Назад","Влево","Вправо","Бег","Прыжок","Присесть","Действие","Разряд","Перезарядить","Готовность","Метка"][i]
+				var en:String=["Forward","Back","Left","Right","Sprint","Jump","Crouch","Use","Use ability","Switch ability","Reload","Vote ready","Mark"][i]
+				var rus:String=["Вперёд","Назад","Влево","Вправо","Бег","Прыжок","Присесть","Действие","Способность","Сменить способность","Перезарядить","Готовность","Метка"][i]
 				row("key_"+action,en,rus,"…" if listening==action else Prefs.key_name(action))
 				i+=1
 		"stats":
@@ -296,5 +296,5 @@ func _draw() -> void:
 			label(rows[i][2],Vector2(X+163,y-1),mini(25,roundi(gap*.54)),text_color if focus else RED,119,HORIZONTAL_ALIGNMENT_RIGHT)
 	rule(Vector2(X,769),304,gold_ink)
 	label(message if message!="" else ("DISTRICT POLICE   •   No. 07" if page=="home" else l("ESC    Back","ESC    Назад")),Vector2(X,796),19,RED if message!="" else OXIDE,322)
-	label("0.1.0   /   PRE-ALPHA  1",Vector2(1561,871),17,CREAM,233,HORIZONTAL_ALIGNMENT_RIGHT,TYPE,4)
+	label("0.1.0   /   PRE-ALPHA  2",Vector2(1561,871),17,CREAM,233,HORIZONTAL_ALIGNMENT_RIGHT,TYPE,4)
 

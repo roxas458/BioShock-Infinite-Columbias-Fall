@@ -7,6 +7,7 @@ start_peer() {
   XDG_DATA_HOME="$logs/$seat" timeout 65 godot --headless --path . tests/network.tscn -- "$seat" > "$logs/peer$seat.log" 2>&1 &
   peers+=("$!")
 }
+touch "$logs/peer0.log"
 start_peer 0
 for attempt in {1..300}; do
   if grep -q 'HOST LISTENING' "$logs/peer0.log"; then break; fi

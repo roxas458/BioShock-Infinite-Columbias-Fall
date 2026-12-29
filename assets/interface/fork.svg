@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="198" height="183" viewBox="0 0 66 61">
+<defs>
+<linearGradient id="rim" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#130d0a"/><stop offset="0.143" stop-color="#785d40"/><stop offset="0.286" stop-color="#291c13"/><stop offset="0.429" stop-color="#090606"/><stop offset="0.571" stop-color="#050505"/><stop offset="0.714" stop-color="#3f2a13"/><stop offset="0.857" stop-color="#130a04"/><stop offset="1.000" stop-color="#090707"/></linearGradient>
+<linearGradient id="inner" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#ffecba"/><stop offset="0.143" stop-color="#e6d6ba"/><stop offset="0.286" stop-color="#8e795e"/><stop offset="0.429" stop-color="#35291d"/><stop offset="0.571" stop-color="#26180f"/><stop offset="0.714" stop-color="#130b08"/><stop offset="0.857" stop-color="#57432a"/><stop offset="1.000" stop-color="#d5bd83"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#120f12"/><stop offset="0.167" stop-color="#5e4536"/><stop offset="0.333" stop-color="#221915"/><stop offset="0.500" stop-color="#100909"/><stop offset="0.667" stop-color="#0c0807"/><stop offset="0.833" stop-color="#21130d"/><stop offset="1.000" stop-color="#0a0503"/></linearGradient>
+<linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#f5e1b5"/><stop offset="0.167" stop-color="#fffdee"/><stop offset="0.333" stop-color="#ffdeb0"/><stop offset="0.500" stop-color="#a2814c"/><stop offset="0.667" stop-color="#362413"/><stop offset="0.833" stop-color="#201709"/><stop offset="1.000" stop-color="#725638"/></linearGradient>
+<radialGradient id="ink" cx=".5" cy=".47" r=".55"><stop offset="0.000" stop-color="#0a0607"/><stop offset="0.200" stop-color="#160e0b"/><stop offset="0.400" stop-color="#080606"/><stop offset="0.600" stop-color="#070605"/><stop offset="0.800" stop-color="#130f0a"/><stop offset="1.000" stop-color="#332720"/></radialGradient>
+
+</defs>
+<path d="M0 1 Q15 19 29 13L44 4L66 4V58H44L29 47Q16 42 0 59Z" fill="#070506" stroke="#090604" stroke-width="3"/>
+<path d="M0 2C14 17 26 20 41 5H64 M0 59C14 44 26 41 41 56H64" fill="none" stroke="url(#inner)" stroke-width="2.6"/>
+<path d="M0 4 Q10 15 18 17C25 19 26 25 26 30C26 35 22 40 14 43L0 56 M40 6L34 12C20 22 20 39 34 48L42 54" stroke="#8e7c68" stroke-width="1.16" fill="none"/>
+<circle cx="25" cy="30.5" r="6.6" fill="#0a0606" stroke="url(#inner)" stroke-width="2.2"/>
+</svg>

@@ -5,14 +5,18 @@ const DIRECTORY="res://docs/screens/"
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIRECTORY))
+	Prefs.resolution=3
+	Prefs.apply(true)
+	await get_tree().process_frame
+	get_window().size=Vector2i(1920,1080)
 	game=preload("res://main.tscn").instantiate()
 	add_child(game)
 	Prefs.ru=false
 	game.menu.rebuild()
-	await frame("Menu")
+	if "--hud" not in OS.get_cmdline_user_args(): await frame("Menu")
 	Prefs.ru=true
 	game.menu.rebuild()
-	await frame("Menu-RU")
+	if "--hud" not in OS.get_cmdline_user_args(): await frame("Menu-RU")
 	game.menu.activate("solo")
 	game.manual_camera=true
 	game.link.paused=true
@@ -21,53 +25,69 @@ func _ready() -> void:
 	game.net.time=10.
 	game.net.timer=95.
 	game.net.rng.seed=707
-	settle()
-	await frame("Precinct")
-	p.pos=Vector3(-2.87,0,10.5)
-	game.link.yaw=-.14
-	game.link.pitch=.117
-	settle()
-	await frame("Patrol")
-	game.hud.faded=true
-	p.pos=Vector3(-6,0,12)
-	game.link.command("use")
-	for i in 55: game.net.tick(1./60.)
-	game.link.yaw=-.419
-	game.link.pitch=-.11
-	settle()
-	await frame("Rail")
-	game.link.buttons=Patrol.JUMP
-	game.net.steer(1,Vector2.ZERO,Patrol.JUMP,0.,0.,1)
-	game.net.tick(.02)
-	game.link.buttons=0
-	game.hud.faded=false
-	p.vy=0.
-	game.link.command("weapon",3)
-	p.pos=Vector3(4.1,0,-13.)
-	game.link.yaw=.19
-	game.link.pitch=.04
-	settle()
-	await frame("Shotgun")
-	game.link.command("power")
-	for k in 4: game.update_view(.059)
-	await frame("Arc")
-	p.cast=0.
-	p.pos=Vector3(3.63,0,17.29)
+	if "--hud" not in OS.get_cmdline_user_args():
+		settle()
+		await frame("Precinct")
+		p.pos=Vector3(-2.87,0,10.5)
+		game.link.yaw=-.14
+		game.link.pitch=.117
+		settle()
+		await frame("Patrol")
+		game.hud.faded=true
+		p.pos=Vector3(-6,0,12)
+		game.link.command("use")
+		for i in 55: game.net.tick(1./60.)
+		game.link.yaw=-.419
+		game.link.pitch=-.11
+		settle()
+		await frame("Rail")
+		game.link.buttons=Patrol.JUMP
+		game.net.steer(1,Vector2.ZERO,Patrol.JUMP,0.,0.,1)
+		game.net.tick(.02)
+		game.link.buttons=0
+		game.hud.faded=false
+		p.vy=0.
+		game.link.command("weapon",3)
+		p.pos=Vector3(4.1,0,-13.)
+		game.link.yaw=.19
+		game.link.pitch=.04
+		settle()
+		await frame("Shotgun")
+		game.link.command("power")
+		for k in 4: game.update_view(.059)
+		await frame("Arc")
+		p.cast=0.
+	p.pos=Vector3(-3.63,0,17.29)
 	game.link.yaw=0.
 	game.link.pitch=-.11
 	game.link.command("weapon",1)
 	game.use(p)
 	settle()
+	game.hud.set_shop(0)
 	await frame("Supply")
-	game.resume()
+	press(KEY_DOWN)
+	assert(game.hud.shop==1)
+	press(KEY_B)
+	assert(game.hud.shop==-1)
 	game.link.paused=true
-	p.pos=Vector3(2.84,0,13.43)
-	game.link.pitch=-.5
+	game.link.command("weapon",2)
+	p.pos=Vector3(-5.74,0,23.011)
+	game.link.yaw=PI+.017
+	game.link.pitch=-.477
 	game.use(p)
 	settle()
 	await frame("Search")
-	assert(p.search==4,"incorrect loot target")
-	game.link.command("cancel")
+	assert(p.search==6,"incorrect loot target")
+	press(KEY_B)
+	assert(p.search==-1)
+	game.use(p)
+	press(KEY_X)
+	assert(p.search==-1 and game.net.looted & (1<<6))
+	print("INTERFACE PASS shop navigation, back, search, cancel, take all")
+	if "--hud" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
+	game.link.command("weapon",1)
 	p.pos=Vector3(17.42,0,-4.)
 	game.link.yaw=-PI/2.
 	game.link.pitch=-.101
@@ -76,6 +96,14 @@ func _ready() -> void:
 	settle()
 	await frame("Dispatch")
 	game.voice.stop()
+	p.pos=District.RELAY+Vector3.RIGHT*2.39
+	game.link.yaw=PI/2.
+	game.link.pitch=-.066
+	game.use(p)
+	for i in 344: game.net.tick(1./60.)
+	settle()
+	await frame("Switch")
+	for i in 259: game.net.tick(1./60.)
 	game.hud.note_time=0.
 	game.link.yaw=0.
 	game.link.pitch=0.
@@ -98,9 +126,27 @@ func _ready() -> void:
 	await frame("Wave")
 	print("VIEWPORT ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," draw calls and ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," primitives")
 
+	game.hud.location_time=0.
+	if "--hud" not in OS.get_cmdline_user_args():
+		p.pos=Vector3(-3.87,0,12.)
+		game.net.phase=Patrol.Phase.EXIT
+		game.net.wave=3
+		game.net.foes.clear()
+		game.net.timer=95.
+		game.link.yaw=-.103
+		game.link.pitch=.079
+		settle()
+		await frame("Dusk")
 	game.home()
 	await get_tree().process_frame
 	get_tree().quit()
+
+func press(code:Key) -> void:
+	var event:=InputEventKey.new()
+	event.pressed=true
+	event.keycode=code
+	event.physical_keycode=code
+	game._input(event)
 
 func settle() -> void:
 	for step in 12: game.update_view(.067)

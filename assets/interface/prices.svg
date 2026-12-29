@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="200" viewBox="0 0 330 100">
+<defs>
+<linearGradient id="active" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#422716"/><stop offset="0.167" stop-color="#f9d580"/><stop offset="0.333" stop-color="#fff2b6"/><stop offset="0.500" stop-color="#ffeaa5"/><stop offset="0.667" stop-color="#ffeeae"/><stop offset="0.833" stop-color="#a16b37"/><stop offset="1.000" stop-color="#221109"/></linearGradient>
+<linearGradient id="old" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#211208"/><stop offset="0.167" stop-color="#766342"/><stop offset="0.333" stop-color="#a38a62"/><stop offset="0.500" stop-color="#b49866"/><stop offset="0.667" stop-color="#8e7958"/><stop offset="0.833" stop-color="#44341f"/><stop offset="1.000" stop-color="#120906"/></linearGradient>
+<linearGradient id="tag" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#110f09"/><stop offset="0.250" stop-color="#45532f"/><stop offset="0.500" stop-color="#65784a"/><stop offset="0.750" stop-color="#39512b"/><stop offset="1.000" stop-color="#11190d"/></linearGradient>
+
+</defs>
+<g transform="translate(0 0)"><path d="M8 3H320V47H8Z" fill="url(#old)" stroke="#0c0705" stroke-width="3"/><path d="M262 25L281 4H328V46H281Z" stroke="#0a0907" stroke-width="3.1" fill="url(#tag)"/><circle cx="272" cy="25" r="3" fill="#171408" stroke="#cfb684"/></g><g transform="translate(0 50)"><path d="M8 3H320V47H8Z" fill="url(#active)" stroke="#0c0705" stroke-width="3"/><path d="M262 25L281 4H328V46H281Z" stroke="#0a0907" stroke-width="3.1" fill="url(#tag)"/><circle cx="272" cy="25" r="3" fill="#171408" stroke="#cfb684"/></g>
+</svg>

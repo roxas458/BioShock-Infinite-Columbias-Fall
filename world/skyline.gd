@@ -25,6 +25,23 @@ var vigil:OmniLight3D
 var crowd:Array[Rig]=[]
 var time:=0.
 var flags:Dictionary={}
+var dispatch:=preload("res://world/dispatch.gd").new()
+var rescue:=Patrol.Rescue.UNKNOWN
+var route_time:=0.
+var departed:=-1.
+var lighting:=-1
+
+func set_shift(wave:int) -> void:
+	if lighting==wave: return
+	lighting=wave
+	var dusk:float=[0.,.09,.45,1.][wave]
+	sun.light_color=Color("ffe1ad").lerp(Color("ff9754"),dusk)
+	sun.rotation_degrees=Vector3(-50.+dusk*31.,-37.+dusk*15.,0)
+	var env:=sky.environment
+	env.ambient_light_color=Color("a7bbdc").lerp(Color("a68caf"),dusk)
+	env.fog_light_color=Color("cadcfc").lerp(Color("eda57a"),dusk)
+	env.sky.sky_material.set_shader_parameter("dusk",dusk)
+
 
 func _ready() -> void:
 	rng.seed=1912
@@ -93,11 +110,13 @@ func _ready() -> void:
 	add_detail()
 	transport()
 	sanctuary()
+	add_child(dispatch)
 	D.batch(stage,30.)
 	_process(0.)
 
 func _process(dt:float) -> void:
 	time=shift_time if on_duty else time+dt
+	dispatch.update_dispatch(rescue,route_time,time,departed)
 	boats[0].position=Vector3(13+sin(time*.023)*32,20+sin(time*.47)*.33,-51)
 	boats[1].position=Vector3(35+sin(time*.033)*8,13+cos(time*.4)*.42,-27)
 	boats[2].position=Vector3(-19+cos(time*.051)*7,11+sin(time*.5)*.37,-35)
@@ -244,7 +263,22 @@ func house(spec:Array) -> void:
 	var wall:=D.pivot(g,Vector3(0,0,-depth*.5))
 	var stone:="stone" if yaw>0 else "render"
 	D.box(g,Vector3(0,8.15,0),Vector3(w,8.3,depth),stone)
-	D.box(g,Vector3(0,2,depth*.5),Vector3(w,4,.45),"stucco")
+	if yaw==0.:
+		D.box(g,Vector3(2.,2.,depth*.5),Vector3(w-4.,4.,.45),"stucco")
+		D.box(g,Vector3(-6.,.615,depth*.5),Vector3(4.,1.23,.45),"wood")
+		D.box(g,Vector3(-6.,3.541,depth*.5),Vector3(4.,.918,.45),"wood")
+		for x in [-7.86,-6.25,-5.95,-4.29,-4.12]:
+			D.box(g,Vector3(x,2.1,depth*.5),Vector3(.14,1.94,.39),"wood")
+		for y in [1.35,2.88]:
+			D.box(g,Vector3(-6.,y,depth*.5-.19),Vector3(4.,.142,.214),"wood")
+		D.box(g,Vector3(-6.,1.25,depth*.5-.36),Vector3(4.,.092,.61),"trim")
+		for j in 12:
+			var x:float=-8.+j*.36
+			D.disc(g,Vector3(x,.66,depth*.5+1.23),.038,1.36,SLATE)
+		D.box(g,Vector3(-6.,1.39,depth*.5+1.23),Vector3(4.5,.1,.091),"trim")
+		D.box(g,Vector3(-6.,.015,depth*.5+1.23),Vector3(4.55,.09,2.52),"stone")
+	else:
+		D.box(g,Vector3(0,2,depth*.5),Vector3(w,4,.45),"stucco")
 	D.box(g,Vector3(0,.01,0),Vector3(w,.11,depth),"parquet")
 	for s in [-1,1]:
 		D.box(g,Vector3(s*w*.5,2,0),Vector3(.45,4,depth),stone)
@@ -449,6 +483,22 @@ func furniture() -> void:
 		var p:Vector3=District.STORES[i]
 		var c:=D.pivot(stage,p)
 		if i>=4:
+			if i==6:
+				c.rotation.y=PI
+				for j in 17:
+					D.box(c,Vector3((j-8)*.21,.66,-.742),Vector3(.202,1.31,.071),"wood")
+				for y in [.11,1.25,1.36]:
+					D.box(c,Vector3(0,y,-.696),Vector3(3.61,.083,.086),"wood")
+				for k in 2:
+					var direction:=1. if k else -1.
+					for j in 16:
+						D.box(c,Vector3(1.71*direction,.67,.193*j-.67),Vector3(.08,1.31,.183),"wood")
+					for y in [.11,1.25,1.36]:
+						D.box(c,Vector3(1.668*direction,y,.76),Vector3(.14,.08,2.98),"wood")
+					D.box(c,Vector3(1.82*direction,2.19,.76),Vector3(.085,1.63,2.99),"547688")
+					for zz in [-.65,.599,2.18]:
+						D.box(c,Vector3(1.69*direction,2.03,zz),Vector3(.18,2.04,.16),"wood")
+				D.lamp(self,p+Vector3(.66,1.6,-1.34),"ffcca2",1.62,3.8)
 			cabinet(c)
 			continue
 		D.box(c,Vector3(0,.34,0),Vector3(.91,.67,.68),"wood")
@@ -493,13 +543,18 @@ func cabinet(c:Node3D) -> void:
 	for i in 3:
 		D.box(c,Vector3(0,1.43+.06*i,0),Vector3(1.09-.106*i,.061,.935-.11*i),"wood")
 	D.box(c,Vector3(0,.099,0),Vector3(1.02,.16,.85),"wood")
-	D.box(c,Vector3(0,1.199,.391),Vector3(.68,.24,.051),"ink")
+	D.box(c,Vector3(0,1.199,.391),Vector3(.68,.24,.051),"030201")
+	for x in [-.36,.36]:
+		D.box(c,Vector3(x,1.163,.42),Vector3(.06,.452,.042),"wood")
+	D.box(c,Vector3(0,1.365,.424),Vector3(.263,.036,.027),"hide")
+	D.box(c,Vector3(0,.636,.427),Vector3(.61,.71,.029),"leather")
+	D.box(c,Vector3(0,.636,.449),Vector3(.562,.669,.039),"wood")
 	for y in [1.32,1.09]:
 		D.box(c,Vector3(0,y,.422),Vector3(.69,.023,.04),"brass")
-	D.disc(c,Vector3(0,.81,.45),.096,.04,"brass",AX)
+	D.disc(c,Vector3(0,.856,.481),.055,.061,"brass",AX)
 	for i in 4:
-		D.disc(c,Vector3(.53+i*.06,.047,.29+cos(i)*.08),.035,.013,"gilt")
-	D.disc(c,Vector3(.59,.156,.02),.073,.28,"sea")
+		D.disc(c,Vector3(.53+i*.06,.088,.29+cos(i)*.08),.035,.013,"gilt")
+	D.disc(c,Vector3(.59,.194,.02),.073,.28,"sea")
 	D.disc(c,Vector3(.59,.343,.02),.033,.143,"sea")
 	D.disc(c,Vector3(.59,.421,.02),.037,.018,"brass")
 	D.disc(c,Vector3(.59,.176,.02),.075,.127,"ivory")

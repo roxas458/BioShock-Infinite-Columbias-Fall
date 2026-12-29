@@ -71,7 +71,7 @@ func _init() -> void:
 	var parts:=Replication.encode(sim.snapshot())
 	var out:Array=[]
 	for i in range(parts.size()-1,-1,-1): out=stream.accept(7,i,parts.size(),parts[i])
-	check(out.size()==12 and out[4].size()==4,"snapshot")
+	check(out.size()==15 and out[4].size()==4,"snapshot")
 	check(stream.accept(6,0,1,parts[0]).is_empty(),"old snapshot")
 	var solo:=Patrol.new()
 	solo.enlist(1,0,1)
@@ -83,6 +83,8 @@ func _init() -> void:
 		solo.tick(.02)
 		check(solo.players[1].life==i,"reserve life")
 	check(solo.phase==Patrol.Phase.LOST,"defeat")
+	check_dispatch()
+	check_equipment()
 	check_routes()
 	run_shift()
 	print("PATROL CHECKS ",checks," FAILED ",failures)
@@ -150,3 +152,81 @@ func check_routes() -> void:
 			check(enemy.attack>0.,"melee route %s to %s stopped at %s"%[spot,target,enemy.pos])
 			sim.foes.clear()
 			sim.paths.clear()
+
+func check_dispatch() -> void:
+	var sim:=Patrol.new()
+	for id in [1,2]:
+		sim.enlist(id,id-1,id)
+		sim.action(id,"ready")
+	sim.begin()
+	var a:Dictionary=sim.players[1]
+	var b:Dictionary=sim.players[2]
+	a.pos=District.RELAY+Vector3.RIGHT*2.
+	sim.action(1,"use")
+	check(sim.rescue==Patrol.Rescue.UNKNOWN and a.salts==100,"cannot redirect before discovery")
+	b.pos=District.RECORD+Vector3.LEFT*2.
+	sim.action(2,"use")
+	check(sim.rescue==Patrol.Rescue.REPORTED,"dispatch shared")
+	a.salts=0
+	sim.action(1,"use")
+	check(sim.rescue==Patrol.Rescue.REPORTED,"relay needs power")
+	a.salts=50
+	sim.action(1,"use")
+	sim.action(1,"use")
+	check(a.salts==25 and sim.rescue==Patrol.Rescue.ROUTING,"charge once for signal")
+	for i in 180: sim.tick(1./60.)
+	a.pos=District.SPAWN
+	for i in 120: sim.tick(1./60.)
+	check(is_equal_approx(sim.route_time,2.),"unguarded relay loses charge")
+	b.pos=District.RELAY+Vector3.RIGHT*2.
+	for i in 540: sim.tick(1./60.)
+	check(sim.rescue==Patrol.Rescue.SAFE and a.coins==119 and b.coins==119,"relief officer completes rescue")
+	sim.action(2,"use")
+	check(a.coins==119 and sim.departed>0.,"no repeat credit")
+	var copy:=Patrol.new()
+	copy.receive(sim.snapshot())
+	check(copy.rescue==Patrol.Rescue.SAFE and copy.departed==sim.departed,"late join sees rescue")
+	for i in 4:
+		var point:Vector3=District.MED+Vector3(-.25,0,1.43)+Patrol.OFFSETS[i]
+		check(not sim.town.blocked(point),"clear respawn %d"%i)
+	a.pos=District.STORES[3]+Vector3.UP*3.
+	for i in 80: sim.tick(1./60.)
+	check(is_equal_approx(a.pos.y,.86) and not sim.town.blocked(a.pos),"landing on supply crate")
+
+func check_equipment() -> void:
+	var sim:=Patrol.new()
+	sim.enlist(1,0,9)
+	sim.action(1,"ready")
+	sim.begin()
+	var p:Dictionary=sim.players[1]
+	p.pos=Vector3(-5.74,0,23.011)
+	check(not sim.town.blocked(p.pos),"approach station cabinet")
+	p.hp=50
+	sim.action(1,"weapon",2)
+	check(p.previous==1 and p.gun==2,"current and reserve weapon badges")
+	sim.action(1,"use")
+	sim.action(1,"weapon",3)
+	sim.action(1,"power")
+	check(p.search==6 and p.gun==2 and p.salts==100,"searching locks equipment")
+	sim.action(1,"use")
+	sim.action(1,"use")
+	check(p.hp==65 and p.search==-1,"food is only consumed once")
+	p.pos=Vector3(4.,0,8.)
+	sim.spawn(1,Vector3(4.,0,2.))
+	sim.spawn(1,Vector3(4.5,0,2.))
+	sim.action(1,"switch")
+	sim.action(1,"power")
+	check(p.power==1 and sim.foes.is_empty() and p.kills==2,"fire burst hits a group")
+	check(p.salts==100-Patrol.PULSE+2*4,"fire burst costs one cast and rewards both kills")
+	sim.action(1,"switch")
+	check(p.power==1,"cannot switch during cast")
+	for i in 60: sim.tick(1./60.)
+	sim.action(1,"switch")
+	check(p.power==0,"switch back to electric arc")
+	for flags in [Patrol.RUN,Patrol.DUCK]:
+		p.pos=District.POSTS[0]
+		p.line=-1.
+		sim.action(1,"use")
+		p.flags=flags
+		for i in 60: sim.walk(p,1./60.)
+		check(p.line>.3 if flags==Patrol.RUN else p.line<.16 and p.line>0.,"rail speed control")

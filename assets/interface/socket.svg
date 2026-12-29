@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="288" viewBox="0 0 96 96">
+<defs>
+<linearGradient id="rim" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#130d0a"/><stop offset="0.143" stop-color="#785d40"/><stop offset="0.286" stop-color="#291c13"/><stop offset="0.429" stop-color="#090606"/><stop offset="0.571" stop-color="#050505"/><stop offset="0.714" stop-color="#3f2a13"/><stop offset="0.857" stop-color="#130a04"/><stop offset="1.000" stop-color="#090707"/></linearGradient>
+<linearGradient id="inner" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#ffecba"/><stop offset="0.143" stop-color="#e6d6ba"/><stop offset="0.286" stop-color="#8e795e"/><stop offset="0.429" stop-color="#35291d"/><stop offset="0.571" stop-color="#26180f"/><stop offset="0.714" stop-color="#130b08"/><stop offset="0.857" stop-color="#57432a"/><stop offset="1.000" stop-color="#d5bd83"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2=".35" y2="1"><stop offset="0.000" stop-color="#120f12"/><stop offset="0.167" stop-color="#5e4536"/><stop offset="0.333" stop-color="#221915"/><stop offset="0.500" stop-color="#100909"/><stop offset="0.667" stop-color="#0c0807"/><stop offset="0.833" stop-color="#21130d"/><stop offset="1.000" stop-color="#0a0503"/></linearGradient>
+<linearGradient id="shine" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#f5e1b5"/><stop offset="0.167" stop-color="#fffdee"/><stop offset="0.333" stop-color="#ffdeb0"/><stop offset="0.500" stop-color="#a2814c"/><stop offset="0.667" stop-color="#362413"/><stop offset="0.833" stop-color="#201709"/><stop offset="1.000" stop-color="#725638"/></linearGradient>
+<radialGradient id="ink" cx=".5" cy=".47" r=".55"><stop offset="0.000" stop-color="#0a0607"/><stop offset="0.200" stop-color="#160e0b"/><stop offset="0.400" stop-color="#080606"/><stop offset="0.600" stop-color="#070605"/><stop offset="0.800" stop-color="#130f0a"/><stop offset="1.000" stop-color="#332720"/></radialGradient>
+
+</defs>
+<circle cx="48" cy="49" r="46" fill="#060302" opacity=".66"/>
+<circle cx="48" cy="48" r="45" fill="url(#rim)" stroke="#080505" stroke-width="2.8"/>
+<circle cx="48" cy="48" r="42" stroke="#291f18" stroke-width="2" fill="url(#shell)"/>
+<circle cx="48" cy="48" r="39.7" fill="#0b0607" stroke="url(#inner)" stroke-width="2.2"/>
+<circle cx="48" cy="48" r="34.5" stroke="url(#shine)" stroke-width="2.2" fill="url(#ink)"/>
+<path d="M22 18Q44 -1 74 17C64 11 36 10 22 18" fill="#fcf1cb"/>
+<path d="M24 80 Q48 95 73 79" fill="none" stroke="#735d47" stroke-width="1.3"/>
+</svg>

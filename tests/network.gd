@@ -11,6 +11,9 @@ var rejoined:=false
 var join_after:=0
 var original_peer:=0
 var started:=0
+var reported:=false
+var redirected:=false
+var placed:=false
 
 func _ready() -> void:
 	seat=int(OS.get_cmdline_user_args()[0])
@@ -65,9 +68,26 @@ func _physics_process(_dt:float) -> void:
 		join_after=stamp+340
 		return
 	if sim.time<4.2 or sim.players.size()!=4 or sim.players.has(original_peer): return
+	# Fixture only places the clients. Discovery, payment and completion use
+	# the same RPCs and replicated state as a real patrol.
+	if seat==0 and not placed:
+		placed=true
+		for p in sim.players.values():
+			if p.slot==1: p.pos=District.RECORD+Vector3.LEFT*2.
+			if p.slot==2: p.pos=District.RELAY+Vector3.RIGHT*2.
+	if seat==1 and not reported and link.sim.focus(link.uid)==["record",0]:
+		reported=true
+		link.command("use")
+	if seat==2 and not redirected and sim.rescue==Patrol.Rescue.REPORTED:
+		redirected=true
+		link.command("use")
+	if sim.rescue!=Patrol.Rescue.SAFE: return
+	for p in sim.players.values():
+		if p.coins!=119 or (p.slot==2 and p.salts!=75): fail("incorrect dispatch reward")
+
 	for p in sim.players.values():
 		if p.slot==3 and p.count==1 and p.pos.z<16.9 and p.ack>0:
-			print("NETWORK PASS ",seat," reconnect confirmed, received=",link.packets," sent=",link.sent)
+			print("NETWORK PASS ",seat," reconnect and shared rescue confirmed, received=",link.packets," sent=",link.sent)
 			set_physics_process(false)
 			await get_tree().create_timer(1. if seat==0 else .45).timeout
 			link.stop()

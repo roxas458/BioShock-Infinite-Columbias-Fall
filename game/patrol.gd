@@ -2,6 +2,14 @@ class_name Patrol
 extends RefCounted
 
 enum Phase { LOBBY, PREP, FIGHT, EXIT, WON, LOST }
+enum Rescue { UNKNOWN, REPORTED, ROUTING, SAFE }
+const RELAY_COST=25
+const RELAY_SECONDS=10.
+const FARE=30
+var rescue:=Rescue.UNKNOWN
+var route_time:=0.
+var departed:=-1.
+
 const RUN=1
 const DUCK=2
 const JUMP=4
@@ -22,7 +30,7 @@ const STOCK=[80,20,100,25,12,30,8,8]
 const GOODS=["Field kit","Bandage","Salts bottle","Salts vial","Revolver rounds","SMG magazine","Shotgun shells","Rifle rounds"]
 const GOODS_RU=["Аптечный набор","Бинт","Бутыль солей","Флакон солей","Патроны к револьверу","Магазин для ПП","Картечь","Патроны к винтовке"]
 # Each cache has a health, salts and coin slot. Zero means an empty slot.
-const LOOT=[[25,25,12],[0,30,18],[45,0,14],[25,25,12],[15,0,0],[0,50,21]]
+const LOOT=[[25,25,12],[0,30,18],[45,0,14],[25,25,12],[15,0,0],[0,50,21],[15,0,0]]
 signal effect(key:String,source:int,at:Vector3,hit:Vector3)
 var town:=District.new()
 var phase:=Phase.LOBBY
@@ -57,7 +65,7 @@ func enlist(id:int,slot:int,identity:int) -> bool:
 	while used.has(slot): slot=(slot+1)%4
 	var p:Dictionary={
 		"search":-1,"slot":slot,"pos":District.SPAWN+OFFSETS[slot],"yaw":0.,"pitch":0.,"move":Vector2.ZERO,"flags":0,"vy":0.,"speed":0.,
-		"hp":100,"shield":50.,"salts":100,"coins":89,"gun":1,"ammo":Arsenal.CLIP.duplicate(),"reserve":Arsenal.RESERVE.duplicate(),
+		"hp":100,"shield":50.,"salts":100,"coins":89,"gun":1,"previous":2,"power":0,"ammo":Arsenal.CLIP.duplicate(),"reserve":Arsenal.RESERVE.duplicate(),
 		"ready":false,"reload":0.,"cool":0.,"grace":2.,"last_hurt":0.,"life":2,"down":0.,"kills":0,
 		"line":-1.,"dir":0,"count":0,"cast":0.,"rest":0.,"ack":0,"rescues":0}
 	if away.has(identity):
@@ -125,9 +133,10 @@ func steer(id:int,axis:Vector2,flags:int,yaw:float,pitch:float,seq:int) -> void:
 func walk(p:Dictionary,dt:float) -> void:
 	if p.hp<=0: return
 	if p.line>=0:
-		p.line+=p.dir*dt*.241
+		var rate:=.241*(1.46 if p.flags&RUN else (.57 if p.flags&DUCK else 1.))
+		p.line+=p.dir*dt*rate
 		p.pos=District.cable(clampf(p.line,0.,1.))-Vector3.UP*2.35
-		p.speed=8.
+		p.speed=35.*rate
 		if p.line<0. or p.line>1. or p.flags&JUMP:
 			p.line=-1.
 			p.vy=2.2 if p.flags&JUMP else 0.
@@ -215,9 +224,13 @@ func action(id:int,key:String,value:=0) -> void:
 		p.ready=not p.ready
 		return
 	if phase not in [Phase.PREP,Phase.FIGHT,Phase.EXIT] or p.hp<=0: return
+	if p.search>=0 and key not in ["cancel","use"]: return
 	match key:
+		"switch":
+			if p.cast==0.: p.power=1-p.power
 		"weapon":
 			if value>=0 and value<5 and value!=p.gun:
+				p.previous=p.gun
 				p.gun=value
 				p.reload=0.
 				p.cool=maxf(.26,p.cool)
@@ -229,6 +242,20 @@ func action(id:int,key:String,value:=0) -> void:
 			p.salts-=PULSE
 			var start:=eye(p)
 			var forward:=look(p.yaw,p.pitch)
+			if p.power==1:
+				var target:=town.trace(start,start+forward*11.)
+				for e in foes.values():
+					var at:Vector3=e.pos+Vector3.UP
+					var d:=start.distance_to(at)
+					if d<start.distance_to(target) and forward.dot(start.direction_to(at))>.965 and town.clear(start,at):
+						target=at
+				var epicenter:=target-forward*.07
+				for k in foes.keys():
+					var at:Vector3=foes[k].pos+Vector3.UP
+					var d:=epicenter.distance_to(at)
+					if d<4.2 and town.clear(epicenter,at): defeat(k,p,roundi(117.-17.*d))
+				effect.emit("flame",id,start,epicenter)
+				return
 			var any:=false
 			for i in foes.keys():
 				var e:Dictionary=foes[i]
@@ -252,10 +279,15 @@ func focus(id:int) -> Array:
 	if not players.has(id): return []
 	var p:Dictionary=players[id]
 	if p.hp<1 or p.line>=0.: return []
+	if p.search>=0 and p.pos.distance_to(District.STORES[p.search])<=2.42:
+		return ["cache",p.search]
 	for k in players:
 		var mate:Dictionary=players[k]
 		if mate.down>0. and p.pos.distance_to(mate.pos)<2.6 and town.clear(eye(p),mate.pos+Vector3.UP):
 			return ["revive",k]
+	if p.pos.distance_to(District.RECORD)<2.78: return ["record",0]
+	if p.pos.distance_to(District.RELAY)<2.72 and rescue<Rescue.ROUTING:
+		return ["relay",0]
 	# Near the station doorway several interaction radii overlap. A machine
 	# behind a wall must never take priority over the cabinet in front of us.
 	var best:=[]
@@ -286,6 +318,15 @@ func interact(id:int,p:Dictionary) -> void:
 			ally.grace=3.
 			p.rescues+=1
 			p.coins+=16
+		"record":
+			if rescue==Rescue.UNKNOWN: rescue=Rescue.REPORTED
+			return
+		"relay":
+			if rescue!=Rescue.REPORTED or p.salts<RELAY_COST: return
+			p.salts-=RELAY_COST
+			rescue=Rescue.ROUTING
+			effect.emit("action",id,p.pos,p.pos)
+			return
 		"ride":
 			p.line=float(i)
 			p.dir=1-i*2
@@ -387,6 +428,22 @@ func enemy_turn(k:int,e:Dictionary,dt:float) -> void:
 	e.speed=SPEED[kind]
 	e.yaw=atan2(-v.x,-v.z)
 
+# The dispatch line is a squad objective. The server alone charges the
+# operator, checks presence, and books passengers onto the departing car.
+func update_dispatch(dt:float) -> void:
+	if rescue!=Rescue.ROUTING: return
+	var defended:=false
+	for member in players.values():
+		if member.hp>0 and member.pos.distance_to(District.RELAY)<=4.5:
+			defended=true
+			break
+	route_time=clampf(route_time+(dt if defended else -dt*.5),0.,RELAY_SECONDS)
+	if route_time<RELAY_SECONDS: return
+	rescue=Rescue.SAFE
+	departed=time
+	for member in players.values(): member.coins+=FARE
+	effect.emit("signal",0,District.RELAY,District.RELAY)
+
 func tick(dt:float) -> void:
 	if phase not in [Phase.PREP,Phase.FIGHT,Phase.EXIT]: return
 	time+=dt
@@ -405,7 +462,7 @@ func tick(dt:float) -> void:
 			if p.down==0.:
 				p.life-=1
 				if p.life==0: continue
-				p.pos=District.SPAWN+OFFSETS[p.slot]
+				p.pos=District.MED+Vector3(-.25,0,1.43)+OFFSETS[p.slot]
 				p.vy=0.
 				p.hp=100
 				p.shield=50.
@@ -434,6 +491,7 @@ func tick(dt:float) -> void:
 	if alive==0:
 		phase=Phase.LOST
 		return
+	update_dispatch(dt)
 	if phase==Phase.PREP:
 		if all_ready() or timer==0.: attack_wave()
 	elif phase==Phase.FIGHT:
@@ -467,7 +525,7 @@ func tick(dt:float) -> void:
 		elif timer<=0.: phase=Phase.LOST
 
 func snapshot() -> Array:
-	return [phase,wave,timer,remaining,players,foes,time,hold,looted,marker,mark_time,squad_kills]
+	return [phase,wave,timer,remaining,players,foes,time,hold,looted,marker,mark_time,squad_kills,rescue,route_time,departed]
 
 func receive(data:Array) -> void:
 	phase=data[0]
@@ -482,3 +540,6 @@ func receive(data:Array) -> void:
 	marker=data[9]
 	mark_time=data[10]
 	squad_kills=data[11]
+	rescue=data[12]
+	route_time=data[13]
+	departed=data[14]
