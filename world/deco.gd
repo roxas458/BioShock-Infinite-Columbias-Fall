@@ -16,6 +16,7 @@ static var library := {}
 static var models := {}
 
 const SURFACE := {
+	"stone":"sandstone_blocks_04","render":"plastered_wall_02","street":"cobblestone_floor_05",
 	"stucco":"blue_plaster_weathered","parquet":"herringbone_parquet","brick":"dark_brick_wall",
 	"onyx":"marble_tiles","cloth":"denim_fabric_04","hide":"fabric_leather_01"}
 static func fabric(id: String,tint: String) -> StandardMaterial3D:
@@ -41,7 +42,12 @@ static func material(key: String) -> StandardMaterial3D:
 	if key in SURFACE:
 		var surface := fabric(SURFACE[key],"eee2d5").duplicate() as StandardMaterial3D
 		surface.uv1_world_triplanar = true
+		if key=="street":
+			surface.albedo_color=Color("ffdbc5")
+			surface.normal_scale=1.28
 		surface.uv1_scale = Vector3.ONE*(.216 if key in ["brick","stucco","ruin","parquet"] else .34)
+		if key=="street": surface.uv1_scale=Vector3.ONE*.32
+		if key=="stone": surface.uv1_scale=Vector3.ONE*.175
 		if key in ["patina","plate"]: surface.metallic = .41
 		if key=="onyx":
 			surface.normal_enabled=false

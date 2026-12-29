@@ -127,6 +127,7 @@ func rebuild() -> void:
 			row("volume","Master","Общая громкость",str(Prefs.volume)+"%")
 			row("music","Music","Музыка",str(Prefs.music)+"%")
 			row("ambience","Ambience","Окружение",str(Prefs.ambience)+"%")
+			row("voices","Dialogue","Диалоги",str(Prefs.voices)+"%")
 			row("effects","Weapons & effects","Оружие и эффекты",str(Prefs.effects)+"%")
 		"controls":
 			row("sensitivity","Mouse sensitivity","Чувствительность",str(Prefs.sensitivity))
@@ -190,7 +191,7 @@ func activate(key:String,dir:=1) -> void:
 			var rates:=[0,30,60,90,120,144,165,240]
 			Prefs.limit=rates[posmod(rates.find(Prefs.limit)+dir,rates.size())]
 		"aa": Prefs.aa=posmod(Prefs.aa+dir,3)
-		"volume","effects","ambience","music": Prefs.set(key,clampi(Prefs.get(key)+dir*5,0,100))
+		"volume","effects","ambience","music","voices": Prefs.set(key,clampi(Prefs.get(key)+dir*5,0,100))
 		"scale_3d": Prefs.scale_3d=clampi(Prefs.scale_3d+dir*5,50,100)
 		"fov": Prefs.fov=clampi(Prefs.fov+dir,60,95)
 		"brightness": Prefs.brightness=clampi(Prefs.brightness+dir*5,55,135)

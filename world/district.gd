@@ -4,10 +4,11 @@ extends RefCounted
 # Visible architecture, ballistic occlusion and walkable cells use one plan.
 const SPAWN = Vector3(0,0,18)
 const EXIT = Vector3(0,0,-30)
+const RECORD = Vector3(19.8,0,-4)
 const SHOP = Vector3(3.7,0,15.7)
 const MED = Vector3(-3.7,0,15.7)
 const POSTS = [Vector3(-6,0,12),Vector3(-6,0,-23)]
-const STORES = [Vector3(-11,0,1),Vector3(10,0,-10),Vector3(-4,0,-20),Vector3(5,0,11)]
+const STORES = [Vector3(-11,0,1),Vector3(10,0,-10),Vector3(-4,0,-20),Vector3(5,0,11),Vector3(2.84,0,12.19),Vector3(-3.2,0,-28.3)]
 const ENTRY = [Vector3(-11,0,-19),Vector3(11,0,-20),Vector3(17,0,-6),Vector3(-18,0,5),Vector3(4,0,-26),Vector3(-9,0,-14)]
 const HOUSES = [
 	[Vector3(0,0,20),0.,16.,12.,"FAIRHAVEN   •   POLICE","224861"],
@@ -28,6 +29,8 @@ func _init() -> void:
 			block(p+b*Vector3(side*(w+5)/4,2,-d/2),abs(b*Vector3((w-5)/2,4,.45)))
 			block(p+b*Vector3(side*3.4,2,-d/2-1),abs(b*Vector3(.55,4,.55)))
 		block(p+Vector3.UP*8.15,abs(b*Vector3(w,8.3,d)))
+	block(RECORD+Vector3(0,.52,0),Vector3(1.7,1.04,4.92))
+	for p in STORES: block(p+Vector3.UP*.43,Vector3(.93,.86,.72))
 	for p in [SHOP,MED]: block(p+Vector3.UP,Vector3(1.25,2,1.05))
 	for x in [-1,1]:
 		for z in [-15,6]: block(Vector3(x*7.9,.61,z),Vector3(3.1,1.22,2.1))

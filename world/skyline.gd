@@ -16,6 +16,9 @@ var sun:DirectionalLight3D
 var pier:Node3D
 var stage:Node3D
 var tower_clock:Node3D
+var trams:Array[Node3D]=[]
+var vigil:OmniLight3D
+var crowd:Array[Rig]=[]
 var time:=0.
 var flags:Dictionary={}
 
@@ -39,10 +42,10 @@ func _ready() -> void:
 	env.tonemap_exposure=.92
 	env.tonemap_white=4.
 	env.fog_enabled=true
-	env.fog_light_color=Color("ffeccd")
+	env.fog_light_color=Color("cadcfc")
 	env.fog_light_energy=.83
-	env.fog_density=.0031
-	env.fog_sky_affect=.07
+	env.fog_density=.0065
+	env.fog_sky_affect=.025
 	env.fog_sun_scatter=.14
 	sky.environment=env
 	add_child(sky)
@@ -75,6 +78,7 @@ func _ready() -> void:
 		ship.rotation.y=[-.34,.38,-.2][i]
 		D.batch(ship)
 		boats.append(ship)
+	cloud_banks()
 	stage=D.Layout.new()
 	add_child(stage)
 	ground()
@@ -82,6 +86,9 @@ func _ready() -> void:
 	terminal()
 	railway()
 	furniture()
+	add_detail()
+	transport()
+	sanctuary()
 	D.batch(stage,30.)
 	_process(0.)
 
@@ -92,6 +99,10 @@ func _process(dt:float) -> void:
 	boats[2].position=Vector3(-19+cos(time*.051)*7,11+sin(time*.5)*.37,-35)
 	pier.position.y=6.45+.19*sin(time*.89)
 	tower_clock.rotation.z=-time*.095
+	for i in trams.size():
+		var phase:=fposmod(time*.053+i*.333,1.)
+		trams[i].position=Vector3(-3.2,11.3,-32.+phase*68.)
+	vigil.light_energy=.77+.046*sin(time*11.)+.056*sin(time*5.7)
 
 func airship(g:Node3D) -> void:
 	D.ball(g,Vector3.ZERO,Vector3(20,5.25,5.25),SAND)
@@ -150,7 +161,7 @@ func island(g:Node3D) -> void:
 	D.box(g,Vector3(1.31,h+10.,0),Vector3(2.6,1.4,.12),RED)
 
 func ground() -> void:
-	D.box(stage,Vector3(0,-.62,2),Vector3(44,1.16,50),"brick")
+	D.box(stage,Vector3(0,-.62,2),Vector3(44,1.16,50),"street")
 	D.box(stage,Vector3(0,-.45,-28),Vector3(11.9,.86,10.1),"parquet")
 	for s in [-1,1]:
 		D.box(stage,Vector3(s*15.51,-.092,2),Vector3(12.99,.23,50),"onyx")
@@ -219,7 +230,7 @@ func house(spec:Array) -> void:
 	var color:String=spec[5]
 	var g:=D.pivot(stage,base,yaw)
 	var wall:=D.pivot(g,Vector3(0,0,-depth*.5))
-	var stone:="ebc89a" if yaw<0 else MILK
+	var stone:="stone" if yaw>0 else "render"
 	D.box(g,Vector3(0,8.15,0),Vector3(w,8.3,depth),stone)
 	D.box(g,Vector3(0,2,depth*.5),Vector3(w,4,.45),"stucco")
 	D.box(g,Vector3(0,.01,0),Vector3(w,.11,depth),"parquet")
@@ -245,12 +256,24 @@ func house(spec:Array) -> void:
 			D.box(wall,Vector3(2.51*s,2,-.25+i*.12),Vector3(.19,4,.11),"wood")
 		D.box(g,Vector3(s*3.,.54,depth*.16),Vector3(1.48,1.,1.),"wood")
 		D.box(g,Vector3(s*3.,1.07,depth*.16),Vector3(1.6,.096,1.1),"trim")
-		D.rod(wall,Vector3(s*4.58,4.,-.4),Vector3(s*4.58,5.9,-4.15),.049,"trim")
-		var pos:=wall.global_transform*Vector3(s*4.58,5.,-4.1)
+		D.rod(wall,Vector3(s*5.51,4.,-.4),Vector3(s*5.51,5.9,-3.15),.049,"trim")
+		var pos:=wall.global_transform*Vector3(s*5.51,5.,-3.1)
 		cloth(pos+Basis(Vector3.UP,yaw-s*.23)*Vector3(1.25,0,0),true,RED,yaw-s*.23)
 	for level in [4.1,4.49,8.18,11.98,12.42]:
 		D.box(g,Vector3(0,level,0),Vector3(w+.99,.28,depth+1.31),SAND)
 		D.box(g,Vector3(0,level+.19,0),Vector3(w+.84,.09,depth+1.17),"trim")
+	for s in [-1,1]:
+		var awning:=D.pivot(wall,Vector3(s*(w*.25+1.52),3.49,-.25))
+		var span:float=(w*.5-3.78)/11.
+		for k in 11:
+			var canvas:=color if k%2==0 else "d69959"
+			D.box(awning,Vector3((k-5)*span,0,-.76),Vector3(span,.07,1.65),canvas,Vector3(-.25,0,0))
+			D.box(awning,Vector3((k-5)*span,-.31,-1.55),Vector3(span,.24,.05),canvas)
+		for y in [.18,.94,1.31]:
+			D.box(wall,Vector3(s*(w+5)*.25,y,.29),Vector3((w-5)*.5,.1,.23),"wood")
+		for i in roundi(w):
+			var x:float=2.57+i*(w-5.)/(w*2.)
+			D.box(wall,Vector3(s*x,.69,.27),Vector3((w-5.)/(w*2.)-.011,1.34,.1),"wood")
 	D.box(wall,Vector3(0,4.1,-.7),Vector3(w+.52,.35,2.12),stone)
 	D.box(wall,Vector3(0,4.23,-1.74),Vector3(8.63,1.12,.25),"brass")
 	D.box(wall,Vector3(0,4.23,-1.89),Vector3(8.42,.97,.061),color)
@@ -278,6 +301,12 @@ func house(spec:Array) -> void:
 
 func window(root:Node3D,x:float,y:float,ink:String,flowers:bool) -> void:
 	var g:=D.pivot(root,Vector3(x,y,-.29))
+	for s in [-1,1]:
+		D.box(g,Vector3(.88*s,0.,-.06),Vector3(.12,2.2,.23),MILK)
+		D.box(g,Vector3(.88*s,1.01,-.06),Vector3(.27,.18,.38),"trim")
+	for i in 11:
+		var t:=PI*i/10.
+		D.box(g,Vector3(.88*cos(t),1.+.88*sin(t),-.03),Vector3(.18,.26,.23),MILK if i%2 else SAND,Vector3(0,0,t))
 	D.box(g,Vector3.ZERO,Vector3(1.74,2.16,.19),SAND)
 	D.box(g,Vector3(0,0,-.093),Vector3(1.49,2.01,.1),SLATE)
 	for k in [-1,1]:
@@ -286,6 +315,8 @@ func window(root:Node3D,x:float,y:float,ink:String,flowers:bool) -> void:
 	D.disc(g,Vector3(0,.98,0),.87,.2,SAND,AX)
 	D.disc(g,Vector3(0,.98,-.051),.72,.14,SLATE,AX)
 	for i in 5: D.rod(g,Vector3(0,.98,-.148),Vector3(.69*cos(i*PI*.25),.98+.69*sin(i*PI*.25),-.148),.028,"trim")
+	for j in [-1,1]:
+		D.box(g,Vector3(.37*j,0,-.186),Vector3(.019,1.91,.042),"b7a280")
 	D.box(g,Vector3(0,-1.11,-.06),Vector3(2.13,.185,.55),SAND)
 	D.box(g,Vector3(0,1.79,-.08),Vector3(.24,.34,.28),MILK)
 	if flowers and x> -21:
@@ -375,11 +406,212 @@ func furniture() -> void:
 		D.sign_text(unit,Vector3(0,1.45,.62),"$$" if shop else "+",.49,"ink")
 		D.box(unit,Vector3(0,2.26,0),Vector3(1.54,.53,.49),SLATE)
 		D.sign_text(unit,Vector3(0,2.26,.26),"ARMORY" if shop else "FIRST AID",.28,"white")
-	for p in District.STORES:
+	for i in District.STORES.size():
+		var p:Vector3=District.STORES[i]
 		var c:=D.pivot(stage,p)
+		if i>=4:
+			cabinet(c)
+			continue
 		D.box(c,Vector3(0,.34,0),Vector3(.91,.67,.68),"wood")
 		for s in [-1,1]: D.box(c,Vector3(s*.32,.34,0),Vector3(.07,.71,.71),"brass")
 		D.box(c,Vector3(0,.56,0),Vector3(.96,.055,.72),"trim")
 		D.box(c,Vector3(0,.38,0),Vector3(.08,.27,.71),"white")
 		D.box(c,Vector3(0,.38,0),Vector3(.27,.08,.712),"white")
 
+func cloud_banks() -> void:
+	var vapor:=NoiseTexture2D.new()
+	var n:=FastNoiseLite.new()
+	n.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency=.015
+	n.fractal_octaves=5
+	vapor.noise=n
+	vapor.seamless=true
+	vapor.width=512
+	vapor.height=512
+	for i in 23:
+		var g:=MeshInstance3D.new()
+		var q:=QuadMesh.new()
+		q.size=Vector2(52.+rng.randf_range(-10,16),rng.randf_range(14.,25.))
+		g.mesh=q
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://world/mist.gdshader")
+		m.set_shader_parameter("vapor",vapor)
+		m.set_shader_parameter("phase",i*.117)
+		g.material_override=m
+		var angle:=i*TAU/23.
+		g.rotation.y=angle
+		g.position=Vector3(0,rng.randf_range(-6.,-1.),-rng.randf_range(39.,63.)).rotated(Vector3.UP,angle)
+		g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(g)
+
+func cabinet(c:Node3D) -> void:
+	D.box(c,Vector3(0,.71,0),Vector3(.93,1.42,.73),"wood")
+	D.box(c,Vector3(0,.62,.374),Vector3(.67,.78,.024),"leather")
+	D.box(c,Vector3(0,.62,.394),Vector3(.59,.7,.03),"wood")
+	for s in [-1,1]:
+		D.box(c,Vector3(s*.416,.74,.387),Vector3(.084,1.31,.1),"wood")
+		D.box(c,Vector3(s*.408,.7,.446),Vector3(.012,1.16,.009),"trim")
+	for i in 3:
+		D.box(c,Vector3(0,1.43+.06*i,0),Vector3(1.09-.106*i,.061,.935-.11*i),"wood")
+	D.box(c,Vector3(0,.099,0),Vector3(1.02,.16,.85),"wood")
+	D.box(c,Vector3(0,1.199,.391),Vector3(.68,.24,.051),"ink")
+	for y in [1.32,1.09]:
+		D.box(c,Vector3(0,y,.422),Vector3(.69,.023,.04),"brass")
+	D.disc(c,Vector3(0,.81,.45),.096,.04,"brass",AX)
+	for i in 4:
+		D.disc(c,Vector3(.53+i*.06,.047,.29+cos(i)*.08),.035,.013,"gilt")
+	D.disc(c,Vector3(.59,.156,.02),.073,.28,"sea")
+	D.disc(c,Vector3(.59,.343,.02),.033,.143,"sea")
+	D.disc(c,Vector3(.59,.421,.02),.037,.018,"brass")
+	D.disc(c,Vector3(.59,.176,.02),.075,.127,"ivory")
+
+func add_detail() -> void:
+	for s in [-1,1]:
+		for z in [-15,6]: tree(Vector3(8.13*s,1.15,z))
+		for z in [-29,-25]:
+			var boxes:=D.pivot(stage,Vector3(4.5*s,0,z),.12*s)
+			for k in 2:
+				D.box(boxes,Vector3(.17*k,.48+.95*k,0),Vector3(1.18,.92,1.1),"wood")
+				for end in [-1,1]:
+					D.box(boxes,Vector3(.17*k+.44*end,.48+.95*k,0),Vector3(.071,.95,1.15),"iron")
+					D.box(boxes,Vector3(.17*k,.48+.95*k+.37*end,.56),Vector3(1.2,.093,.092),"wood")
+		for i in 6:
+			var a:=Vector3(s*(6.1+i*2.6),.2,-22.94)
+			for j in 10:
+				var p:=PI*j/10.
+				var q:=PI*(j+1)/10.
+				D.rod(stage,a+Vector3((1.-cos(p))*1.28*s,.76*sin(p),0),a+Vector3((1.-cos(q))*1.28*s,.76*sin(q),0),.059,COPPER)
+		for z in [-19.,1.]:
+			var base:=D.pivot(stage,Vector3(s*10.48,0,z),-s*PI/2)
+			for x in [-1,1]:
+				D.box(base,Vector3(x*.92,.29,0),Vector3(.14,.57,.45),SLATE)
+			for k in 3:
+				D.box(base,Vector3(0,.53,.2-k*.2),Vector3(2.42,.095,.173),"wood")
+				D.box(base,Vector3(0,.71+.17*k,-.27),Vector3(2.42,.14,.08),"wood")
+	for s in [-1,1]:
+		var place:=D.pivot(stage,Vector3(10.43*s,0,-13),.52*s)
+		for h in [0.,1.]: D.disc(place,Vector3(0,.21+h*2.91,0),.86,.34,"stone")
+		D.box(place,Vector3(0,1.65,0),Vector3(1.06,2.88,1.06),"render")
+		for h in [.64,2.58,2.77]:
+			D.box(place,Vector3(0,h,0),Vector3(1.24,.106,1.24),"trim")
+		D.box(place,Vector3(0,1.64,.558),Vector3(.92,1.52,.066),OCEAN)
+		D.sign_text(place,Vector3(0,1.77,.61),"07",.51,"ivory")
+		D.sign_text(place,Vector3(0,1.36,.61),"PATROL",.16,"ivory")
+		monument(Vector3(10.43*s,3.27,-13),s)
+
+func monument(p:Vector3,s:int) -> void:
+	var man:=Rig.new()
+	add_child(man)
+	man.build(2,false)
+	man.position=p
+	man.rotation.y=PI-.49*s
+	man.scale=Vector3.ONE*2.1
+	man.rotate_joint(4,-.14,0,-.17)
+	man.rotate_joint(7,.19,0,.12)
+	man.rotate_joint(10,.25,.23,-.33)
+	man.rotate_joint(11,1.28,0.,.26)
+	man.rotate_joint(13,1.24,-.14,.36)
+	man.rotate_joint(14,.95,.18,.13)
+	man.rotate_joint(3,.19,.3,.04)
+	for m in man.find_children("*","GeometryInstance3D",true,false):
+		if m is Sprite3D: m.visible=false
+		elif m is MeshInstance3D:
+			for j in m.mesh.get_surface_count(): m.set_surface_override_material(j,D.material("stone"))
+
+func tree(p:Vector3) -> void:
+	var g:=D.pivot(stage,p)
+	D.rod(g,Vector3.ZERO,Vector3(.17,3.4,.01),.132,"wood")
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m:=StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo=true
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	m.roughness=1.
+	st.set_material(m)
+	for j in 24:
+		var dir:=Vector3(rng.randf_range(-1.,1.),rng.randf_range(.04,1.26),rng.randf_range(-1.,1.)).normalized()
+		var target:=Vector3(0,2.16,0)+dir*Vector3(1.75,2.2,1.56)
+		var fork:=Vector3(.1,1.2+j*.061,0)
+		D.rod(g,fork,target,.035,"wood")
+		for k in 106:
+			var n:=Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
+			var center:=target+n*rng.randf_range(.17,.95)
+			var u:=n.cross(Vector3.UP).normalized()*rng.randf_range(.066,.196)
+			var v:=n.cross(u)*1.62
+			var light:=clampf(.27+center.y*.127+n.y*.25+rng.randf_range(-.26,.19),.0,1.)
+			var leaf:=Color("153628").lerp(Color("bec143"),light)
+			st.set_color(leaf)
+			st.set_normal((n+Vector3.UP*.7).normalized())
+			for at in [center-u,center+v,center+u,center-u,center+u,center-v]: st.add_vertex(at)
+	var tree_mesh:=MeshInstance3D.new()
+	tree_mesh.mesh=st.commit()
+	g.add_child(tree_mesh)
+
+func transport() -> void:
+	for s in [-1,1]:
+		var x:float=-3.2+s*.79
+		D.rod(stage,Vector3(x,13.2,-52),Vector3(x,13.2,46),.065,SLATE)
+		D.rod(stage,Vector3(x,13.29,-52),Vector3(x,13.29,46),.051,"trim")
+	for i in 3:
+		var g:=D.Layout.new()
+		add_child(g)
+		D.box(g,Vector3.ZERO,Vector3(2.07,1.66,4.59),"wood")
+		for y in [-.81,.02,.78]:
+			D.box(g,Vector3(0,y,0),Vector3(2.2,.11,4.69),"trim")
+		for s in [-1,1]:
+			for t in [-1,1]:
+				D.box(g,Vector3(s*.97,0,t*2.22),Vector3(.22,1.79,.24),SLATE)
+				D.rod(g,Vector3(s*.94,.91,t*1.95),Vector3(s*.79,1.72,t*1.52),.091,SLATE)
+				D.disc(g,Vector3(s*.79,1.74,t*1.52),.34,.21,SLATE,SIDE)
+			for k in 6:
+				D.box(g,Vector3(s*1.05,.34,k*.67-1.68),Vector3(.06,.53,.52),OCEAN)
+			D.disc(g,Vector3(0,.01,s*2.35),.63,.092,SLATE,AX)
+			D.disc(g,Vector3(0,.01,s*2.42),.52,.092,"brass",AX)
+			D.sign_text(g,Vector3(0,.03,s*2.48),"0"+str(i+1),.59,"ink",0 if s==1 else PI)
+		D.batch(g)
+		trams.append(g)
+	for i in 9:
+		var g:=D.Layout.new()
+		add_child(g)
+		g.position=Vector3(-107+i*26.,rng.randf_range(-6.,15.),-128-rng.randf_range(0.,36.))
+		g.scale=Vector3.ONE*rng.randf_range(.66,1.31)
+		island(g)
+		D.batch(g)
+		for m in g.find_children("*","GeometryInstance3D",true,false): m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 4:
+		var person:=Rig.new()
+		add_child(person)
+		person.build(i,false,true,i)
+		person.position=[Vector3(-8.8,.06,2.1),Vector3(-8.26,.06,1.4),Vector3(8.7,.06,-10.8),Vector3(8.9,.06,-11.65)][i]
+		person.rotation.y=[-.45,2.45,-.08,2.96][i]
+		crowd.append(person)
+
+func sanctuary() -> void:
+	var room:=D.pivot(stage,Vector3(19.8,0,-4),-PI/2)
+	D.box(room,Vector3(0,1.82,-1.47),Vector3(7.88,3.8,.28),"wood")
+	for s in [-1,1]:
+		for i in 3:
+			var x:float=(1.61+i*.69)*s
+			D.box(room,Vector3(x,1.43,-1.3),Vector3(.59,2.73,.14),"leather")
+			D.box(room,Vector3(x,1.43,-1.21),Vector3(.53,2.51,.06),"wood")
+	for i in 3:
+		var y:=.99+.34*i
+		var z:float=-.22-.39*i
+		D.box(room,Vector3(0,y,z),Vector3(5.,.13,.46),"wood")
+		D.box(room,Vector3(0,y-.08,z-.22),Vector3(5.,.044,.94),"brass")
+		for j in 17:
+			var h:=rng.randf_range(.11,.35)
+			var x:=.28*(j-8)+rng.randf_range(-.05,.05)
+			var at:=Vector3(x,y+.06,z+rng.randf_range(-.137,.14))
+			D.disc(room,at+Vector3.UP*h*.5,.073,h,MILK)
+			D.ball(room,at+Vector3.UP*(h+.07),Vector3(.05,.17,.05),"bulb")
+	D.box(room,Vector3(0,.53,.62),Vector3(1.48,1.05,.64),"wood")
+	D.box(room,Vector3(0,1.04,.62),Vector3(1.63,.072,.77),"trim")
+	D.box(room,Vector3(0,1.19,.59),Vector3(.53,.21,.34),SLATE)
+	for x in [-.15,.15]:
+		D.disc(room,Vector3(x,1.33,.59),.109,.054,"brass")
+	D.disc(room,Vector3(0,2.65,-1.22),.62,.12,SLATE,AX)
+	D.sign_text(room,Vector3(0,2.65,-1.1),"1912",.37,"ivory")
+	vigil=D.lamp(self,Vector3(19.69,1.88,-4),"ff9637",1.,4.7)
+	for z in [-6,-2]:
+		D.lamp(self,Vector3(20.,1.62,z),"ff8532",.52,2.79)
