@@ -1,0 +1,10 @@
+# Credits and licensing
+
+This is an unofficial fan project. BioShock, BioShock Infinite and the respective names and marks belong to their owners. No affiliation, endorsement or transfer of rights in that material is implied. The MIT license in LICENSE covers the project's own code. It does not relicense third-party work or grant rights in the BioShock franchise.
+
+* Godot 4.7.2 is distributed under the [MIT license](https://godotengine.org/license/). See Godot-Licenses.txt in packaged builds.
+* The actors, their procedural equipment, mesh batching, replication, metal and walnut textures, and synthetic WAV effects are adapted from [Rapture’s Fall, survival-s23](https://github.com/roxas458/BioShock-Raptures-Fall/tree/2f80c68e3aec3c1bdc07d1dc8679bc332e3c9a57), © 2026 roxas, MIT. Its copyright and license are reproduced in LICENSE. No commercial game files are included.
+* Parts of the face, forearms and hand meshes in assets/people derive from [MakeHuman](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) under CC0, Data Collection AB, Joel Palmius and Jonas Hauquier.
+* [Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) and the [blue plaster](https://polyhaven.com/a/blue_plaster_weathered), [brick](https://polyhaven.com/a/dark_brick_wall), [denim](https://polyhaven.com/a/denim_fabric_04), [leather](https://polyhaven.com/a/fabric_leather_01), [parquet](https://polyhaven.com/a/herringbone_parquet) and [marble](https://polyhaven.com/a/marble_tiles) textures come from Poly Haven under [CC0](https://polyhaven.com/license). The texture maps are reduced versions.
+* [Oswald](assets/fonts/oswald-OFL.txt) at weight 570 and [Old Standard](assets/fonts/oldstandardtt-OFL.txt) Bold are bundled under the SIL Open Font License 1.1.
+* The instrumental menu theme and the wind and engine ambience were generated for this project using OpenAI Sound. The fan project uses its own district, characters, scenes and user interface.

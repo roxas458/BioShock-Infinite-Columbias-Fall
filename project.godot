@@ -1,0 +1,32 @@
+; Godot 4.7.2
+config_version=5
+
+[application]
+config/name="Columbia's Fall"
+config/version="0.1.0-pre.1"
+config/description="Fairhaven District, 1912"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://assets/art/patrol.svg"
+
+[autoload]
+Prefs="*res://core/preferences.gd"
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[physics]
+3d/physics_engine="GodotPhysics3D"
+common/physics_ticks_per_second=60
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+lights_and_shadows/directional_shadow/size=2048
+environment/defaults/default_clear_color=Color(0.52,0.74,0.87,1)
+textures/default_filters/anisotropic_filtering_level=2
