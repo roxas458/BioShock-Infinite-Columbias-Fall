@@ -1,0 +1,92 @@
+class_name District
+extends RefCounted
+
+# Visible architecture, ballistic occlusion and walkable cells use one plan.
+const SPAWN = Vector3(0,0,18)
+const EXIT = Vector3(0,0,-30)
+const SHOP = Vector3(3.7,0,15.7)
+const MED = Vector3(-3.7,0,15.7)
+const POSTS = [Vector3(-6,0,12),Vector3(-6,0,-23)]
+const STORES = [Vector3(-11,0,1),Vector3(10,0,-10),Vector3(-4,0,-20),Vector3(5,0,11)]
+const ENTRY = [Vector3(-11,0,-19),Vector3(11,0,-20),Vector3(17,0,-6),Vector3(-18,0,5),Vector3(4,0,-26),Vector3(-9,0,-14)]
+const HOUSES = [
+	[Vector3(0,0,20),0.,16.,12.,"FAIRHAVEN   •   POLICE","224861"],
+	[Vector3(17,0,-4),PI/2,24.,9.,"BELLEVUE    HOTEL","873631"],
+	[Vector3(-17,0,3),-PI/2,18.,9.,"FRANKLIN   •   EXCHANGE","24585a"]]
+var walls: Array[AABB] = []
+var navigation := AStarGrid2D.new()
+
+func _init() -> void:
+	for building in HOUSES:
+		var p:Vector3=building[0]
+		var b:=Basis(Vector3.UP,building[1])
+		var w:float=building[2]
+		var d:float=building[3]
+		block(p+b*Vector3(0,2,d/2),abs(b*Vector3(w,4,.45)))
+		for side in [-1,1]:
+			block(p+b*Vector3(side*w/2,2,0),abs(b*Vector3(.45,4,d)))
+			block(p+b*Vector3(side*(w+5)/4,2,-d/2),abs(b*Vector3((w-5)/2,4,.45)))
+			block(p+b*Vector3(side*3.4,2,-d/2-1),abs(b*Vector3(.55,4,.55)))
+		block(p+Vector3.UP*8.15,abs(b*Vector3(w,8.3,d)))
+	for p in [SHOP,MED]: block(p+Vector3.UP,Vector3(1.25,2,1.05))
+	for x in [-1,1]:
+		for z in [-15,6]: block(Vector3(x*7.9,.61,z),Vector3(3.1,1.22,2.1))
+	block(Vector3(0,.54,-4),Vector3(4.2,1.08,4.2))
+	block(Vector3(0,3,-4),Vector3(1.25,6,1.25))
+	navigation.region=Rect2i(-22,-32,45,60)
+	navigation.cell_size=Vector2.ONE
+	navigation.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	navigation.update()
+	for x in range(-22,23):
+		for z in range(-32,28):
+			if blocked(Vector3(x,0,z)):
+				navigation.set_point_solid(Vector2i(x,z))
+
+func block(middle:Vector3,size:Vector3) -> void:
+	walls.append(AABB(middle-size*.5,size))
+
+func blocked(p:Vector3) -> bool:
+	if absf(p.x)>21.65 or p.z>26.6 or p.z< -32.5 or (p.z< -23. and absf(p.x)>5.5) or (p.z>14. and absf(p.x)>10.0): return true
+	for wall in walls:
+		if p.y<wall.end.y and p.y+1.7>wall.position.y and p.x>wall.position.x-.32 and p.x<wall.end.x+.32 and p.z>wall.position.z-.32 and p.z<wall.end.z+.32:
+			return true
+	return false
+
+func move(p:Vector3,delta:Vector3) -> Vector3:
+	if not blocked(p+Vector3(delta.x,0,0)): p.x+=delta.x
+	if not blocked(p+Vector3(0,0,delta.z)): p.z+=delta.z
+	return p
+
+func trace(a:Vector3,b:Vector3) -> Vector3:
+	for wall in walls:
+		var hit:Variant=wall.intersects_segment(a,b)
+		if hit!=null: b=hit
+	return b
+
+func clear(a:Vector3,b:Vector3) -> bool:
+	for wall in walls:
+		if wall.intersects_segment(a,b)!=null: return false
+	return true
+
+func path_to(a:Vector3,b:Vector3) -> PackedVector2Array:
+	var p:=cell(a)
+	var q:=cell(b)
+	return navigation.get_point_path(p,q,true)
+
+func cell(pos:Vector3) -> Vector2i:
+	var p:=Vector2i(roundi(pos.x),roundi(pos.z))
+	for offset in [Vector2i.ZERO,Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.ONE,-Vector2i.ONE]:
+		var c:Vector2i=p+offset
+		if navigation.is_in_boundsv(c) and not navigation.is_point_solid(c): return c
+	return Vector2i(0,10)
+
+static func cable(t:float) -> Vector3:
+	return POSTS[0].lerp(POSTS[1],t)+Vector3(-3.3*sin(PI*t),2.6+6.6*sin(PI*t),0)
+
+static func location(p:Vector3) -> String:
+	if p.z>=13.: return "Fairhaven Police Station"
+	if p.z< -21.: return "North Terminal"
+	if p.x< -10.: return "Franklin Avenue"
+	if p.x>10.: return "Bellevue Hotel"
+	return "Liberty Square"
+

@@ -325,7 +325,7 @@ func motion(dt: float,id: int,ability: int,speed: float,loading: float,hold: boo
 		var age:=1.-recoil
 		var impulse:=recoil*recoil*cos(age*5.2)
 		kick=impulse*(.54+.64*Arsenal.KICK[id]/.1)*(1.-precision*.21)
-	right.position = Vector3(.311+sin(gait)*sway-.098*cycle,-.269+cos(gait*2)*sway*.56+.003*sin(gait)-.14*cycle-swap,-.548+kick*.061)
+	right.position = Vector3(.339+sin(gait)*sway-.098*cycle,-.238+cos(gait*2)*sway*.56+.003*sin(gait)-.14*cycle-swap,-.532+kick*.061)
 	right.rotation = Vector3(.13*kick-.35*cycle-swap,.175,-.91*cycle)
 	if id==2:
 		right.rotation.z+=cycle*.42

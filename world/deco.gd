@@ -43,7 +43,10 @@ static func material(key: String) -> StandardMaterial3D:
 		surface.uv1_world_triplanar = true
 		surface.uv1_scale = Vector3.ONE*(.216 if key in ["brick","stucco","ruin","parquet"] else .34)
 		if key in ["patina","plate"]: surface.metallic = .41
-		if key in ["onyx","tiles","parquet"]: surface.roughness = .44
+		if key=="onyx":
+			surface.normal_enabled=false
+			surface.roughness_texture=null
+			surface.albedo_color=Color("dfd0bc")
 		library[key] = surface
 		return surface
 	var m := StandardMaterial3D.new()
