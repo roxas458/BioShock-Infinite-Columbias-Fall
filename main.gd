@@ -240,15 +240,18 @@ func _input(e:InputEvent) -> void:
 				JOY_BUTTON_A: link.command("buy",hud.shop)
 				JOY_BUTTON_DPAD_UP: hud.set_shop(hud.shop-1)
 				JOY_BUTTON_DPAD_DOWN: hud.set_shop(hud.shop+1)
-		elif e is InputEventMouse:
-			var i:=hud.visible_item(e.position)
-			if e is InputEventMouseMotion and i>=0: hud.set_shop(i)
-			if e is InputEventMouseButton and e.pressed:
-				if e.button_index==MOUSE_BUTTON_RIGHT: resume()
-				if e.button_index==1 and i>=0:
-					hud.set_shop(i)
-					link.command("buy",hud.shop)
-				if e.button_index in [4,5]: hud.set_shop(hud.shop+(1 if e.button_index==5 else -1))
+		elif e is InputEventMouseMotion:
+			hud.hover_shop(e.position)
+		elif e is InputEventMouseButton and e.pressed:
+			match e.button_index:
+				MOUSE_BUTTON_RIGHT: resume()
+				MOUSE_BUTTON_LEFT:
+					var item:=hud.visible_item(e.position)
+					if item>=0:
+						hud.set_shop(item)
+						link.command("buy",item)
+				MOUSE_BUTTON_WHEEL_UP: hud.set_shop(hud.shop-1)
+				MOUSE_BUTTON_WHEEL_DOWN: hud.set_shop(hud.shop+1)
 		return
 	if e is InputEventMouseMotion:
 		var factor:float=Prefs.sensitivity*.00047*(.5 if look else 1.)

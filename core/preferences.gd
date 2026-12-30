@@ -73,10 +73,13 @@ func apply(resize:=false) -> void:
 	get_viewport().msaa_3d=clampi(aa,0,2) as Viewport.MSAA
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	if resize:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+		# Resize the root Window so its canvas and pointer transform also update.
+		var window:=get_window()
+		window.mode=Window.MODE_FULLSCREEN if fullscreen else Window.MODE_WINDOWED
 		if not fullscreen:
-			DisplayServer.window_set_size(SIZES[resolution])
-			DisplayServer.window_set_position((DisplayServer.screen_get_size()-SIZES[resolution])/2)
+			window.size=SIZES[resolution]
+			var screen:=DisplayServer.screen_get_usable_rect(window.current_screen)
+			window.position=screen.position+((screen.size-window.size)/2).max(Vector2i.ZERO)
 	for light in get_tree().get_nodes_in_group("sun"):
 		light.shadow_enabled=shadows
 		light.light_energy=brightness*.0047

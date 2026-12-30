@@ -23,6 +23,7 @@ var hit_time:=0.
 var heading:=""
 var faded:=false
 const MID=Vector2(800,450)
+var shop_pointer:=MID
 const BLACK=Color("120f10")
 const BRASS=Color("ad7941")
 const BONE=Color("ffe7ae")
@@ -167,9 +168,19 @@ const VISIBLE_ROWS=6
 
 func set_shop(index:int,opening:=false) -> void:
 	shop=posmod(index,Patrol.PRICE.size())
-	if opening: first_row=0
+	if opening:
+		first_row=0
+		shop_pointer=MID
 	first_row=clampi(first_row,maxi(0,shop-VISIBLE_ROWS+1),mini(shop,Patrol.PRICE.size()-VISIBLE_ROWS))
 	queue_redraw()
+
+func hover_shop(mouse:Vector2) -> void:
+	# Releasing the captured cursor can synthesize motion at the crosshair.
+	# Keep the selected row until the pointer really moves.
+	if shop_pointer.distance_squared_to(mouse)<.5: return
+	shop_pointer=mouse
+	var index:=visible_item(mouse)
+	if index>=0 and shop!=index: set_shop(index)
 
 func visible_item(mouse:Vector2) -> int:
 	mouse/=U

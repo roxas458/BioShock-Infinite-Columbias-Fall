@@ -5,10 +5,11 @@ const DIRECTORY="res://docs/screens/"
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIRECTORY))
+	Prefs.fullscreen=false
 	Prefs.resolution=3
 	Prefs.apply(true)
 	await get_tree().process_frame
-	get_window().size=Vector2i(1920,1080)
+	assert(get_window().size==Prefs.SIZES[Prefs.resolution])
 	game=preload("res://main.tscn").instantiate()
 	add_child(game)
 	Prefs.ru=false
@@ -69,10 +70,14 @@ func _ready() -> void:
 	game.link.command("weapon",1)
 	game.use(p)
 	settle()
-	game.hud.set_shop(0)
 	await frame("Supply")
-	press(KEY_DOWN)
-	assert(game.hud.shop==1)
+	assert(game.hud.shop==0,"opening the medical station must keep the first item selected")
+	for i in 4: press(KEY_DOWN)
+	assert(game.hud.shop==4)
+	var balance:int=p.coins
+	var stock:int=p.reserve[1]
+	press(KEY_ENTER)
+	assert(p.coins==balance-Patrol.PRICE[4] and p.reserve[1]==stock+Patrol.STOCK[4])
 	press(KEY_B)
 	assert(game.hud.shop==-1)
 	game.link.paused=true
@@ -89,7 +94,7 @@ func _ready() -> void:
 	game.use(p)
 	press(KEY_X)
 	assert(p.search==-1 and game.net.looted & (1<<6))
-	print("INTERFACE PASS shop navigation, back, search, cancel, take all")
+	print("INTERFACE PASS shop navigation, purchase, back, search, cancel, take all")
 	if "--hud" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
@@ -161,5 +166,6 @@ func frame(title:String) -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img:=get_viewport().get_texture().get_image()
+	assert(img.get_size()==Prefs.SIZES[Prefs.resolution],"unexpected viewport size")
 	var result:=img.save_png(DIRECTORY+title+".png")
 	print("FRAME ",title," ",result," ",img.get_size())
