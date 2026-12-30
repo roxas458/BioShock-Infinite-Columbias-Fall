@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
+case "${1:-reconnect}" in
+  reconnect) scene=network; deadline=65 ;;
+  full) scene=evacuation; deadline=210 ;;
+  *) echo "Usage: bash tests/network.sh [reconnect|full]" >&2; exit 2 ;;
+esac
 logs=$(mktemp -d)
+echo "Running $scene with logs in $logs"
 peers=()
 start_peer() {
   local seat=$1
-  XDG_DATA_HOME="$logs/$seat" timeout 65 godot --headless --path . tests/network.tscn -- "$seat" > "$logs/peer$seat.log" 2>&1 &
+  XDG_DATA_HOME="$logs/$seat" timeout "$deadline" godot --headless --path . "tests/$scene.tscn" -- "$seat" > "$logs/peer$seat.log" 2>&1 &
   peers+=("$!")
 }
 touch "$logs/peer0.log"

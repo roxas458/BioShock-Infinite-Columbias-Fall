@@ -40,6 +40,8 @@ jobs:
           godot --headless --script res://tests/patrol_test.gd
           godot --headless --path . tests/interface.tscn
           bash tests/network.sh
+      - name: Play a full patrol through evacuation with four ENet peers
+        run: bash tests/network.sh full
       - name: Export Windows x64 with license notices
         run: bash tests/package.sh
       - uses: actions/upload-artifact@v4

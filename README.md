@@ -66,6 +66,7 @@ godot --headless --editor --import
 godot --headless --script res://tests/patrol_test.gd
 godot --headless --path . tests/interface.tscn
 bash tests/network.sh
+bash tests/network.sh full
 bash tests/package.sh
 ```
 
@@ -75,6 +76,6 @@ Open `project.godot` in the matching editor and press F5 to play. On a desktop, 
 
 This is a short pre-alpha patrol. The station, exchange and hotel have playable ground-floor interiors. Other city blocks are scenery. The final boarding step is a timed rally at the pier. The passenger count is a story outcome. Controller support covers menus, looting and the shop. Use a keyboard and mouse for combat.
 
-The automated network test runs four local processes and checks reconnection during a fight. Real VPN latency and graphics performance on player hardware still need testing. Press **F8** in a patrol to save a report in `%APPDATA%/Godot/app_userdata/Columbia's Fall/FrameReport.txt`. Reduce 3D scale or disable shadows in **Settings → Graphics** if needed.
+Both ENet tests run one host and three clients on the same machine. The first checks a mid-wave reconnect and the split rescue objective. The second uses movement, purchases, looting, shooting and ready votes to play all three waves and bring four officers to the pier. Run them sequentially because they use the same UDP port. Real VPN latency and graphics performance on player hardware still need testing. Press **F8** in a patrol to save a report in `%APPDATA%/Godot/app_userdata/Columbia's Fall/FrameReport.txt`. Reduce 3D scale or disable shadows in **Settings → Graphics** if needed.
 
 This is an independent fan project. The project’s own code is distributed under [MIT](LICENSE). See [third-party credits and licenses](THIRD_PARTY.md) for asset provenance, licensing and rights in the original franchise.
